@@ -4,12 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SAGIP-X: Defense Telemetry Dashboard & Digital Twin</title>
-  <link rel="stylesheet" href="css/dashboard.css?v=25">
+  <link rel="stylesheet" href="css/dashboard.css?v=26">
   <!-- Three.js & Controls from trusted CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+
 </head>
 <body>
 
@@ -128,6 +129,12 @@
                 <option value="compute">10. Raspberry Pi 3B & ESP32 Dual Core</option>
               </select>
             </div>
+          </div>
+
+          <!-- Showcase caption for the centered CAD model -->
+          <div class="robot-showcase-caption">
+            <span class="showcase-pulse-dot"></span>
+            CAD SHOWCASE <span class="caption-divider">/</span> ROBOT.GLB
           </div>
 
           <!-- Static Robot Three.js Canvas -->
@@ -655,13 +662,13 @@
   <!-- Application Scripts -->
   <script src="js/fire_system.js?v=25"></script>
   <script src="js/obstacle_manager.js?v=25"></script>
-  <script src="js/robot_model.js?v=25"></script>
+  <script src="js/robot_model.js?v=31"></script>
   <script src="js/sensor_simulator.js?v=25"></script>
   <script src="js/asset_loader.js?v=25"></script>
   <script src="js/ultrasonic_mapper.js?v=25"></script>
   <script src="js/nav_model_runner.js?v=25"></script>
   <script src="js/sim_world.js?v=25"></script>
-  <script src="js/ui_controller.js?v=25"></script>
+  <script src="js/ui_controller.js?v=33"></script>
   <script>
     window.addEventListener('DOMContentLoaded', () => {
       const container = document.getElementById('canvas-container');

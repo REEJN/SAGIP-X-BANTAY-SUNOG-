@@ -53,7 +53,11 @@ class SerialConnector:
         if not SERIAL_AVAILABLE:
             return ["MOCK_PORT_COM_SIM"]
         ports = serial.tools.list_ports.comports()
-        return [p.device for p in ports]
+        filtered = [
+            p.device for p in ports
+            if not (p.device.startswith("/dev/ttyS") and not os.access(p.device, os.R_OK | os.W_OK))
+        ]
+        return filtered if filtered else ["MOCK_PORT_COM_SIM"]
 
     def is_physical_connected(self) -> bool:
         """Returns True when either a physical COM port or Pi Wi-Fi bridge is active."""
@@ -147,6 +151,8 @@ class SerialConnector:
             ports = serial.tools.list_ports.comports()
             for p in ports:
                 dev = p.device
+                if dev.startswith("/dev/ttyS") and not os.access(dev, os.R_OK | os.W_OK):
+                    continue
                 desc = p.description or ""
                 logger.info(f"[Serial Auto-Scan] Probing local port {dev} ({desc})...")
                 if self.connect_physical(dev):

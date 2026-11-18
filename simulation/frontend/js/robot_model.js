@@ -477,6 +477,24 @@ class RobotModel {
       });
       if (this.labelsGroup) this.labelsGroup.visible = true;
     }
+
+    // Apply the same mode to the loaded showcase mesh (a Group or a single Mesh).
+    if (this.customMesh && this.customMesh.visible) {
+      this.customMesh.traverse((child) => {
+        if (!child.isMesh) return;
+        if (!child.userData.origMaterial) {
+          child.userData.origMaterial = child.material;
+        }
+        child.material = (mode === 'hologram')
+          ? new THREE.MeshBasicMaterial({
+              color: 0x38bdf8,
+              wireframe: true,
+              transparent: true,
+              opacity: 0.55,
+            })
+          : child.userData.origMaterial;
+      });
+    }
   }
 
   highlightHotspot(key) {
@@ -514,8 +532,10 @@ class RobotModel {
     this.proceduralGroup.visible = false;
 
     this.customMesh = loadedMesh;
-    const scale = options.scale || 1.0;
-    this.customMesh.scale.set(scale, scale, scale);
+    // Respect a scale already applied by the caller (e.g. mm -> m normalization).
+    if (options.scale !== undefined) {
+      this.customMesh.scale.setScalar(options.scale);
+    }
     if (options.positionOffset) {
       this.customMesh.position.copy(options.positionOffset);
     }

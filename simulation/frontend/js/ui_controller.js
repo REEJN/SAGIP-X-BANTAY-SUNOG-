@@ -316,7 +316,7 @@ class UIController {
     this.staticScene.background = new THREE.Color(0x06090e);
 
     // Subtle polar grid under the robot
-    const polarGrid = new THREE.PolarGridHelper(0.45, 8, 8, 36, 0x00f0ff, 0x162233);
+    const polarGrid = new THREE.PolarGridHelper(0.32, 8, 8, 36, 0x00f0ff, 0x162233);
     polarGrid.position.y = 0.001;
     this.staticScene.add(polarGrid);
 
@@ -335,7 +335,7 @@ class UIController {
     // Camera
     const aspect = (canvas.clientWidth || 600) / (canvas.clientHeight || 450);
     this.staticCamera = new THREE.PerspectiveCamera(38, aspect, 0.05, 20.0);
-    this.staticCamera.position.set(0.68, 0.44, 0.65);
+    this.staticCamera.position.set(0.55, 0.36, 0.55);
 
     // WebGL Renderer
     this.staticRenderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
@@ -349,8 +349,8 @@ class UIController {
       this.staticControls = new THREE.OrbitControls(this.staticCamera, canvas);
       this.staticControls.enableDamping = true;
       this.staticControls.dampingFactor = 0.08;
-      this.staticControls.target.set(0, 0.10, 0);
-      this.staticControls.minDistance = 0.35;
+      this.staticControls.target.set(0, 0.11, 0);
+      this.staticControls.minDistance = 0.25;
       this.staticControls.maxDistance = 2.5;
       this.staticControls.maxPolarAngle = Math.PI / 2 + 0.05;
     }
@@ -361,6 +361,9 @@ class UIController {
     this.staticRobot.yaw = Math.PI * 0.35;
     this.staticRobot.root.rotation.y = this.staticRobot.yaw;
     this.staticAutoRotate = true;
+
+    // Showcase the supplied rescue-bot STL as the centerpiece of this stage
+    this.loadShowcaseRobot();
 
     // Auto-Rotate Button
     document.getElementById('btn-toggle-autorotate')?.addEventListener('click', () => {
@@ -402,17 +405,17 @@ class UIController {
         const camMode = btn.dataset.cam;
 
         if (camMode === 'iso') {
-          this.staticCamera.position.set(0.68, 0.44, 0.65);
-          if (this.staticControls) this.staticControls.target.set(0, 0.10, 0);
+          this.staticCamera.position.set(0.55, 0.36, 0.55);
+          if (this.staticControls) this.staticControls.target.set(0, 0.11, 0);
         } else if (camMode === 'front') {
-          this.staticCamera.position.set(0, 0.22, 0.85);
-          if (this.staticControls) this.staticControls.target.set(0, 0.10, 0.08);
+          this.staticCamera.position.set(0, 0.26, 0.68);
+          if (this.staticControls) this.staticControls.target.set(0, 0.11, 0.06);
         } else if (camMode === 'top') {
-          this.staticCamera.position.set(0.001, 1.10, 0);
+          this.staticCamera.position.set(0.001, 0.90, 0);
           if (this.staticControls) this.staticControls.target.set(0, 0.10, 0);
         } else if (camMode === 'turret') {
-          this.staticCamera.position.set(0.18, 0.28, 0.38);
-          if (this.staticControls) this.staticControls.target.set(0, 0.14, 0.08);
+          this.staticCamera.position.set(0.18, 0.30, 0.34);
+          if (this.staticControls) this.staticControls.target.set(0, 0.16, 0.06);
         }
       });
     });
@@ -451,6 +454,62 @@ class UIController {
         this.staticRenderer.setSize(canvas.clientWidth, canvas.clientHeight);
       }
     });
+  }
+
+  /**
+   * Load robot.glb and place it, centered, on the telemetry turntable.
+   * Falls back silently to the procedural robot if the model cannot load.
+   */
+  loadShowcaseRobot() {
+    if (typeof THREE.GLTFLoader === 'undefined' || !this.staticRobot) return;
+
+    const loader = new THREE.GLTFLoader();
+    loader.load(
+      'assets/robot.glb',
+      (gltf) => {
+        const showcase = gltf.scene;
+
+        // The GLB is already Y-up and in metres. Scale it to a compact
+        // showcase footprint (~260 mm max dimension) to fit the stage.
+        showcase.updateMatrixWorld(true);
+        const rawBox = new THREE.Box3().setFromObject(showcase);
+        const rawSize = rawBox.getSize(new THREE.Vector3());
+        const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z) || 1;
+        const displayScale = 0.26 / maxDim;
+        showcase.scale.setScalar(displayScale);
+
+        // Center on the turntable and rest the lowest point on the grid.
+        showcase.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(showcase);
+        const center = box.getCenter(new THREE.Vector3());
+        showcase.position.x -= center.x;
+        showcase.position.y -= box.min.y;
+        showcase.position.z -= center.z;
+
+        showcase.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
+        });
+
+        this.staticRobot.replaceWithCustomMesh(showcase);
+        // The GLB has no animated gimbal/beacon hooks.
+        this.staticRobot.tiltGimbal = null;
+        this.staticRobot.beaconMat = null;
+
+        if (this.staticCamera) {
+          this.staticCamera.position.set(0.55, 0.36, 0.55);
+          this.staticCamera.lookAt(0, 0.11, 0);
+        }
+        if (this.staticControls) {
+          this.staticControls.target.set(0, 0.11, 0);
+          this.staticControls.update();
+        }
+      },
+      undefined,
+      (err) => console.warn('[Showcase] robot.glb load failed; using procedural robot.', err)
+    );
   }
 
   updateCockpitHud(dt, telem) {
