@@ -34,7 +34,7 @@ class SerialConnector:
         self.is_physical = False
 
         # Wi-Fi Bridge to Raspberry Pi 3B (/dev/serial0)
-        self.wifi_host = os.environ.get("BANTAY_PI_HOST", "192.168.137.200")
+        self.wifi_host = os.environ.get("BANTAY_PI_HOST", "192.168.1.12")
         self.wifi_port = int(os.environ.get("BANTAY_PI_PORT", "8888"))
         self.sock: Optional[socket.socket] = None
         self.is_wifi_bridge = False
@@ -151,7 +151,8 @@ class SerialConnector:
             ports = serial.tools.list_ports.comports()
             for p in ports:
                 dev = p.device
-                if dev.startswith("/dev/ttyS") and not os.access(dev, os.R_OK | os.W_OK):
+                # Skip legacy PC motherboard serial ports (/dev/ttyS0-S31) - only real USB devices (/dev/ttyUSB*, /dev/ttyACM*)
+                if dev.startswith("/dev/ttyS"):
                     continue
                 desc = p.description or ""
                 logger.info(f"[Serial Auto-Scan] Probing local port {dev} ({desc})...")
@@ -290,22 +291,22 @@ class SerialConnector:
                                 self.on_pi_log_received(data["data"])
                             continue
 
-                        # Raw ESP32 telemetry packet
-                        if "robot_state" in data or "dist_front" in data:
-                            data["is_physical"] = True
-                            data["_is_mock"] = False
-                            data["port"] = self.port
+                        # Raw ESP32 telemetry packet or event
+                        data["is_physical"] = True
+                        data["_is_mock"] = False
+                        data["port"] = self.port
+                        if "robot_state" in data or "dist_front" in data or "state" in data or msg_type.startswith("ESP32") or msg_type == "CAL_DATA":
                             self.last_telemetry = data
                             if self.on_telemetry_received:
                                 self.on_telemetry_received(data)
-                            if self.on_log_received:
-                                self.on_log_received({
-                                    "source": "ESP32",
-                                    "level": "DEBUG",
-                                    "message": f"[TELEMETRY RX] {line}",
-                                    "timestamp": time.time(),
-                                    "is_physical": True
-                                })
+                        if self.on_log_received:
+                            self.on_log_received({
+                                "source": "ESP32",
+                                "level": "INFO",
+                                "message": line,
+                                "timestamp": time.time(),
+                                "is_physical": True
+                            })
                     except json.JSONDecodeError:
                         pass
                 else:

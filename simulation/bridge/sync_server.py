@@ -76,7 +76,7 @@ class StaticHttpHandler(http.server.SimpleHTTPRequestHandler):
                 "status": "online",
                 "connected_clients": len(SyncBridge.connected_clients),
                 "serial_port": SyncBridge.serial_conn.port if SyncBridge.serial_conn else None,
-                "serial_connected": SyncBridge.serial_conn.ser.is_open if (SyncBridge.serial_conn and SyncBridge.serial_conn.ser) else False,
+                "serial_connected": SyncBridge.serial_conn.is_physical_connected() if SyncBridge.serial_conn else False,
                 "mock_mode": SyncBridge.serial_conn.mock_mode if SyncBridge.serial_conn else True
             }
             self.wfile.write(json.dumps(status_data).encode("utf-8"))
@@ -92,9 +92,10 @@ class StaticHttpHandler(http.server.SimpleHTTPRequestHandler):
             return
 
         elif clean_path in ("/video_feed", "/api/video_feed"):
-            # Proxy live MJPEG stream from Raspberry Pi 3B (192.168.137.200:5000)
+            # Proxy live MJPEG stream from Raspberry Pi 3B
             import urllib.request
-            pi_stream_url = "http://192.168.137.200:5000/video_feed"
+            pi_host = os.environ.get("BANTAY_PI_HOST", "192.168.1.12")
+            pi_stream_url = f"http://{pi_host}:5000/video_feed"
             upstream = None
             try:
                 req = urllib.request.Request(pi_stream_url)
@@ -135,7 +136,8 @@ class StaticHttpHandler(http.server.SimpleHTTPRequestHandler):
 
         elif clean_path in ("/snapshot", "/api/snapshot"):
             import urllib.request
-            pi_snap_url = "http://192.168.137.200:5000/snapshot"
+            pi_host = os.environ.get("BANTAY_PI_HOST", "192.168.1.12")
+            pi_snap_url = f"http://{pi_host}:5000/snapshot"
             try:
                 upstream = urllib.request.urlopen(pi_snap_url, timeout=2.0)
                 data = upstream.read()
@@ -315,9 +317,15 @@ async def handle_ws(websocket):
                 # -------------------------------------------------------------
                 # Command Dispatch (Bench Test, Mission Control, FSM)
                 # -------------------------------------------------------------
-                if msg_type in ("BENCH_COMMAND", "COMMAND") and SyncBridge.serial_conn:
+                if msg_type in ("BENCH_COMMAND", "COMMAND", "CALIBRATION_COMMAND") and SyncBridge.serial_conn:
                     cmd = data.get("cmd", "")
                     SyncBridge.serial_conn.send_line(cmd)
+                    if cmd.lower() in ("start", "patrol"):
+                        SyncBridge.serial_conn.send_line("START_PATROL")
+                    elif cmd.lower() in ("pause", "idle", "stop"):
+                        SyncBridge.serial_conn.send_line("PAUSE")
+                    elif cmd.lower() in ("handshake", "ready"):
+                        SyncBridge.serial_conn.send_line("PI_READY")
                     SyncBridge.emit_pi_log(f"[Command] Dispatched '{cmd}' to ESP32", "INFO", "UART")
                     continue
 

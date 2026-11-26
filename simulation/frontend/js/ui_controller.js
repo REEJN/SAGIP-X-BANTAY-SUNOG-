@@ -14,7 +14,7 @@ class UIController {
     this.assetLoader = simWorld.assetLoader;
 
     // Modes: 'neural' (TinyML navigation policy), 'sil' (Legacy Rule-Based FSM), 'teleop' (Manual WASD), 'sim2hw', 'hw2sim'
-    this.syncMode = 'neural';
+    this.syncMode = 'hw2sim';
     this.sim2hwPolicy = 'neural'; // 'neural', 'sil', 'teleop' for Sim2HW dispatch
     this.navModel = (typeof NavModelRunner !== 'undefined') ? new NavModelRunner() : null;
 
@@ -97,99 +97,109 @@ class UIController {
   }
 
   updateCockpitAnimations(dt, telem) {
-    // 1. Live UTC Clock
-    const now = new Date();
-    const utcHours = String(now.getUTCHours()).padStart(2, '0');
-    const utcMin = String(now.getUTCMinutes()).padStart(2, '0');
-    const utcSec = String(now.getUTCSeconds()).padStart(2, '0');
-    const utcEl = document.getElementById('cockpit-utc-time');
-    if (utcEl) utcEl.textContent = `${utcHours}:${utcMin}:${utcSec}`;
-
-    // 2. Waveform Visualizer
-    const waveCanvas = document.getElementById('secure-waveform-canvas');
-    if (waveCanvas) {
-      const ctx = waveCanvas.getContext('2d');
-      if (ctx) {
-        ctx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
-        this.waveformPhase = (this.waveformPhase || 0) + (dt * 6);
-        const bars = 18;
-        const barWidth = 3;
-        const gap = 2;
-        ctx.fillStyle = '#00ff88';
-        for (let i = 0; i < bars; i++) {
-          const h = 4 + Math.abs(Math.sin(this.waveformPhase + (i * 0.45))) * 16;
-          ctx.fillRect(i * (barWidth + gap), (waveCanvas.height - h) / 2, barWidth, h);
-        }
-      }
+    // 1. Live UTC Clock (throttled to 1 Hz)
+    this.utcClockTimer = (this.utcClockTimer || 0) + dt;
+    if (this.utcClockTimer >= 1.0) {
+      this.utcClockTimer = 0;
+      const now = new Date();
+      const utcHours = String(now.getUTCHours()).padStart(2, '0');
+      const utcMin = String(now.getUTCMinutes()).padStart(2, '0');
+      const utcSec = String(now.getUTCSeconds()).padStart(2, '0');
+      const utcEl = document.getElementById('cockpit-utc-time');
+      if (utcEl) utcEl.textContent = `${utcHours}:${utcMin}:${utcSec}`;
     }
 
-    // 3. Telemetry Bandwidth Area Graph
-    const bwCanvas = document.getElementById('bandwidth-canvas');
-    if (bwCanvas) {
-      const ctx = bwCanvas.getContext('2d');
-      if (ctx) {
-        ctx.clearRect(0, 0, bwCanvas.width, bwCanvas.height);
-        const w = bwCanvas.width;
-        const h = bwCanvas.height;
+    // Throttle cosmetic canvas animations to 10 Hz (every 100ms) to save CPU/GPU
+    this.canvasAnimTimer = (this.canvasAnimTimer || 0) + dt;
+    if (this.canvasAnimTimer >= 0.1) {
+      this.canvasAnimTimer = 0;
 
-        this.bwTimer = (this.bwTimer || 0) + dt;
-        if (this.bwTimer >= 0.25) {
-          this.bwTimer = 0;
-          const noise = (Math.random() - 0.48) * 0.4;
-          const nextVal = Math.max(1.2, Math.min(4.5, (this.bandwidthPoints[this.bandwidthPoints.length - 1] || 3.1) + noise));
-          this.bandwidthPoints.push(nextVal);
-          if (this.bandwidthPoints.length > 28) this.bandwidthPoints.shift();
+      // 2. Waveform Visualizer
+      const waveCanvas = document.getElementById('secure-waveform-canvas');
+      if (waveCanvas) {
+        const ctx = waveCanvas.getContext('2d');
+        if (ctx) {
+          ctx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
+          this.waveformPhase = (this.waveformPhase || 0) + 0.6;
+          const bars = 18;
+          const barWidth = 3;
+          const gap = 2;
+          ctx.fillStyle = '#00ff88';
+          for (let i = 0; i < bars; i++) {
+            const h = 4 + Math.abs(Math.sin(this.waveformPhase + (i * 0.45))) * 16;
+            ctx.fillRect(i * (barWidth + gap), (waveCanvas.height - h) / 2, barWidth, h);
+          }
         }
-
-        const pts = this.bandwidthPoints;
-        const step = w / Math.max(1, pts.length - 1);
-
-        ctx.beginPath();
-        ctx.moveTo(0, h);
-        for (let i = 0; i < pts.length; i++) {
-          const y = h - ((pts[i] / 5.0) * (h - 10));
-          ctx.lineTo(i * step, y);
-        }
-        ctx.lineTo(w, h);
-        ctx.closePath();
-
-        const grad = ctx.createLinearGradient(0, 0, 0, h);
-        grad.addColorStop(0, 'rgba(0, 255, 136, 0.45)');
-        grad.addColorStop(1, 'rgba(0, 255, 136, 0.0)');
-        ctx.fillStyle = grad;
-        ctx.fill();
-
-        ctx.strokeStyle = '#00ff88';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        for (let i = 0; i < pts.length; i++) {
-          const y = h - ((pts[i] / 5.0) * (h - 10));
-          if (i === 0) ctx.moveTo(0, y);
-          else ctx.lineTo(i * step, y);
-        }
-        ctx.stroke();
       }
-    }
 
-    // 4. Battery Sparkline
-    const sparkCanvas = document.getElementById('battery-sparkline-canvas');
-    if (sparkCanvas) {
-      const ctx = sparkCanvas.getContext('2d');
-      if (ctx) {
-        ctx.clearRect(0, 0, sparkCanvas.width, sparkCanvas.height);
-        const w = sparkCanvas.width;
-        const h = sparkCanvas.height;
-        ctx.strokeStyle = '#00ff88';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        const pts = [2, 5, 3, 8, 12, 10, 14, 11, 16];
-        const step = w / (pts.length - 1);
-        for (let i = 0; i < pts.length; i++) {
-          const y = h - (pts[i] / 20) * h;
-          if (i === 0) ctx.moveTo(0, y);
-          else ctx.lineTo(i * step, y);
+      // 3. Telemetry Bandwidth Area Graph
+      const bwCanvas = document.getElementById('bandwidth-canvas');
+      if (bwCanvas) {
+        const ctx = bwCanvas.getContext('2d');
+        if (ctx) {
+          ctx.clearRect(0, 0, bwCanvas.width, bwCanvas.height);
+          const w = bwCanvas.width;
+          const h = bwCanvas.height;
+
+          this.bwTimer = (this.bwTimer || 0) + 0.1;
+          if (this.bwTimer >= 0.25) {
+            this.bwTimer = 0;
+            const noise = (Math.random() - 0.48) * 0.4;
+            const nextVal = Math.max(1.2, Math.min(4.5, (this.bandwidthPoints[this.bandwidthPoints.length - 1] || 3.1) + noise));
+            this.bandwidthPoints.push(nextVal);
+            if (this.bandwidthPoints.length > 28) this.bandwidthPoints.shift();
+          }
+
+          const pts = this.bandwidthPoints;
+          const step = w / Math.max(1, pts.length - 1);
+
+          ctx.beginPath();
+          ctx.moveTo(0, h);
+          for (let i = 0; i < pts.length; i++) {
+            const y = h - ((pts[i] / 5.0) * (h - 10));
+            ctx.lineTo(i * step, y);
+          }
+          ctx.lineTo(w, h);
+          ctx.closePath();
+
+          const grad = ctx.createLinearGradient(0, 0, 0, h);
+          grad.addColorStop(0, 'rgba(0, 255, 136, 0.45)');
+          grad.addColorStop(1, 'rgba(0, 255, 136, 0.0)');
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          ctx.strokeStyle = '#00ff88';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let i = 0; i < pts.length; i++) {
+            const y = h - ((pts[i] / 5.0) * (h - 10));
+            if (i === 0) ctx.moveTo(0, y);
+            else ctx.lineTo(i * step, y);
+          }
+          ctx.stroke();
         }
-        ctx.stroke();
+      }
+
+      // 4. Battery Sparkline
+      const sparkCanvas = document.getElementById('battery-sparkline-canvas');
+      if (sparkCanvas) {
+        const ctx = sparkCanvas.getContext('2d');
+        if (ctx) {
+          ctx.clearRect(0, 0, sparkCanvas.width, sparkCanvas.height);
+          const w = sparkCanvas.width;
+          const h = sparkCanvas.height;
+          ctx.strokeStyle = '#00ff88';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          const pts = [2, 5, 3, 8, 12, 10, 14, 11, 16];
+          const step = w / (pts.length - 1);
+          for (let i = 0; i < pts.length; i++) {
+            const y = h - (pts[i] / 20) * h;
+            if (i === 0) ctx.moveTo(0, y);
+            else ctx.lineTo(i * step, y);
+          }
+          ctx.stroke();
+        }
       }
     }
 
@@ -309,6 +319,7 @@ class UIController {
   }
 
   initStaticRobotInspector() {
+    if (typeof THREE === 'undefined') return;
     const canvas = document.getElementById('dashboard-robot-canvas');
     if (!canvas) return;
 
@@ -360,7 +371,7 @@ class UIController {
     this.staticRobot.position.set(0, 0, 0);
     this.staticRobot.yaw = Math.PI * 0.35;
     this.staticRobot.root.rotation.y = this.staticRobot.yaw;
-    this.staticAutoRotate = true;
+    this.staticAutoRotate = false;
 
     // Showcase the supplied rescue-bot STL as the centerpiece of this stage
     this.loadShowcaseRobot();
@@ -1036,6 +1047,9 @@ class UIController {
       });
     });
 
+    // Persistent NVS Calibration Controls
+    this.initCalibrationControls();
+
     // Dashboard Policy Selectors
     const btnDashNeural = document.getElementById('btn-dash-policy-neural');
     const btnDashSil = document.getElementById('btn-dash-policy-sil');
@@ -1424,6 +1438,7 @@ class UIController {
         this.wsConnected = true;
         this.updateSyncBadge(true);
         console.log('[WS] Connected to BANTAY-SUNOG sync server');
+        setTimeout(() => this.dispatchBenchCommand('cal get'), 600);
       };
 
       this.socket.onmessage = (event) => {
@@ -1471,17 +1486,23 @@ class UIController {
         this.latestCameraStatus = data.camera;
         const fpsStr = (data.camera.fps !== undefined) ? data.camera.fps.toFixed(1) : '10.0';
         const fpsEl = document.getElementById('dash-cam-fps');
-        if (fpsEl) fpsEl.textContent = fpsStr;
+        if (fpsEl) fpsEl.textContent = `${fpsStr} FPS`;
         const piFpsEl = document.getElementById('pi-stat-fps');
-        if (piFpsEl) piFpsEl.textContent = fpsStr;
+        if (piFpsEl) piFpsEl.textContent = `${fpsStr} FPS`;
         const modelEl = document.getElementById('dash-cam-model');
         if (modelEl && data.camera.backend) modelEl.textContent = data.camera.backend;
-        const piModelEl = document.getElementById('pi-stat-backend');
-        if (piModelEl && data.camera.backend) piModelEl.textContent = data.camera.backend;
         const banner = document.getElementById('dash-cam-offline-banner');
         if (banner) {
           banner.style.display = data.camera.connected ? 'none' : 'flex';
         }
+      }
+      if (data.pi_metrics) {
+        const cpuEl = document.getElementById('pi-stat-cpu');
+        const tempEl = document.getElementById('pi-stat-temp');
+        const ramEl = document.getElementById('pi-stat-ram');
+        if (cpuEl && data.pi_metrics.cpu) cpuEl.textContent = data.pi_metrics.cpu;
+        if (tempEl && data.pi_metrics.temp) tempEl.textContent = data.pi_metrics.temp;
+        if (ramEl && data.pi_metrics.ram) ramEl.textContent = data.pi_metrics.ram;
       }
       this.updatePhysicalHardwareStatus(data.connected, data.port, data.baudrate, data.available_ports, data.pi_metrics);
       return;
@@ -1492,10 +1513,20 @@ class UIController {
     }
     if (data.type === 'ESP32_LOG' && data.data) {
       this.appendEspLog(data.data);
+      if (typeof data.data.message === 'string' && data.data.message.includes('"CAL_DATA"')) {
+        try {
+          const cal = JSON.parse(data.data.message);
+          this.updateCalibrationUI(cal);
+        } catch (e) {}
+      }
       return;
     }
     if (data.type === 'INFERENCE_RESULT') {
       this.handleInferenceResult(data);
+      return;
+    }
+    if (data.type === 'CAL_DATA') {
+      this.updateCalibrationUI(data);
       return;
     }
 
@@ -1564,6 +1595,7 @@ class UIController {
         this.updatePhysicalHardwareStatus(true, this.physicalHardwarePort || data.port, this.physicalHardwareBaud);
       }
       this.updateDashboardHud(0.016, data);
+      this.updateCockpitHud(0.016, data);
       this.updateDashboardCamera(0.016, data);
 
       // Auto-activate Hardware ➔ Simulation Digital Twin mode on hardware connection (unless user picked a different mode)
@@ -1624,15 +1656,15 @@ class UIController {
     this.physicalHardwareConnected = !!connected;
     if (port) {
       // Normalize port name to eliminate twitching from alternating port strings
-      if (port.includes('192.168.137') || port.includes('Wi-Fi') || port.includes('8888') || port.includes('serial0')) {
-        this.physicalHardwarePort = 'Raspberry Pi 3B (192.168.137.200 -> /dev/serial0)';
+      if (port.includes('Wi-Fi') || port.includes('8888') || port.includes('serial0') || port.includes('192.168.')) {
+        this.physicalHardwarePort = port;
       } else {
         this.physicalHardwarePort = port;
       }
     }
     if (baud) this.physicalHardwareBaud = baud;
 
-    const isWifiBridge = this.physicalHardwarePort && (this.physicalHardwarePort.includes('Wi-Fi') || this.physicalHardwarePort.includes('192.168.137') || this.physicalHardwarePort.includes('serial0'));
+    const isWifiBridge = this.physicalHardwarePort && (this.physicalHardwarePort.includes('Wi-Fi') || this.physicalHardwarePort.includes('serial0') || this.physicalHardwarePort.includes('192.168.'));
     
     // Header Pill
     const dot = document.getElementById('hw-status-dot');
@@ -1645,6 +1677,17 @@ class UIController {
         dot.classList.remove('connected');
         label.textContent = 'DISCONNECTED';
       }
+    }
+
+    // Cockpit Top Status Indicators
+    const cockHw = document.getElementById('cockpit-hw-status');
+    const cockPort = document.getElementById('cockpit-port-val');
+    if (cockHw) {
+      cockHw.textContent = this.physicalHardwareConnected ? 'LINKED' : 'OFFLINE';
+      cockHw.className = this.physicalHardwareConnected ? 'status-pill-outline pill-green-outline' : 'status-pill-outline pill-red-outline';
+    }
+    if (cockPort) {
+      cockPort.textContent = this.physicalHardwarePort ? this.physicalHardwarePort.replace('Raspberry Pi 3B (', '').replace(' -> /dev/serial0)', '') : '192.168.1.12:8888';
     }
 
     // KPI Card 4
@@ -2037,11 +2080,16 @@ class UIController {
   sendCameraFrameForInference(dt) {
     if (!this.wsConnected || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
 
+    // OPTIMIZATION: In hardware testing or when physical hardware is connected,
+    // the Raspberry Pi USB webcam handles real-time video stream.
+    // Skip virtual canvas GPU readbacks (toDataURL) to eliminate main-thread stutter.
+    if (this.physicalHardwareConnected || this.syncMode === 'hw2sim' || this.currentTab !== 'simulation') return;
+
     this.frameStreamTimer = (this.frameStreamTimer || 0) + dt;
-    if (this.frameStreamTimer >= 0.09) { // ~11 FPS
+    if (this.frameStreamTimer >= 0.15) { // ~6.6 FPS for simulation
       this.frameStreamTimer = 0;
       try {
-        const frameData = this.sensors.pipCanvas.toDataURL('image/jpeg', 0.65);
+        const frameData = this.sensors.pipCanvas.toDataURL('image/jpeg', 0.5);
         this.socket.send(JSON.stringify({
           type: 'FRAME_INFERENCE_REQUEST',
           image: frameData,
@@ -2056,9 +2104,9 @@ class UIController {
    */
   broadcastTelemetry(telem) {
     if (this.wsConnected && this.socket && this.socket.readyState === WebSocket.OPEN) {
-      if (this.syncMode === 'hw2sim' && this.activeKeys.size === 0 && !this._wasTeleopActive) {
+      if ((this.syncMode === 'hw2sim' || this.physicalHardwareConnected) && this.activeKeys.size === 0 && !this._wasTeleopActive) {
         // In HW2SIM mode with no teleop keys held, physical hardware is the primary source of truth.
-        // Do not broadcast virtual telemetry back to avoid fighting physical motors.
+        // Do not broadcast virtual telemetry back to avoid fighting physical motors and flooding WebSocket.
         return;
       }
       telem.sync_mode = this.syncMode;
@@ -2071,7 +2119,9 @@ class UIController {
    * Main logic update: runs teleop or autonomous SIL state machine.
    */
   update(dt) {
-    const telem = this.sensors.getTelemetry();
+    const telem = (this.lastPhysicalTelem && this.physicalHardwareConnected)
+      ? this.lastPhysicalTelem
+      : this.sensors.getTelemetry();
 
     // Stream Virtual Camera to Python Detection Model
     this.sendCameraFrameForInference(dt);
@@ -2108,7 +2158,13 @@ class UIController {
 
     // 3. Visualization, Cockpit Telemetry HUD & Animations
     this.updateCockpitAnimations(dt, telem);
-    this.updateCockpitHud(dt, telem);
+
+    // Throttle DOM HUD updates to 10 Hz (every 100ms) to eliminate layout thrashing
+    this.hudUpdateTimer = (this.hudUpdateTimer || 0) + dt;
+    if (this.hudUpdateTimer >= 0.1) {
+      this.hudUpdateTimer = 0;
+      this.updateCockpitHud(dt, telem);
+    }
 
     // Static Robot 3D Inspector Render Loop
     if (this.currentTab === 'telemetry') {
@@ -2131,13 +2187,21 @@ class UIController {
       this.updateDashboardCamera(dt, telem);
     }
 
-    // 5. Prediction Path & Telemetry Broadcast
-    this.computePredictionPath(telem);
-    this.updateHud(telem);
+    // 5. Prediction Path & Telemetry Broadcast (only needed in simulation tab)
+    if (this.currentTab === 'simulation') {
+      this.computePredictionPath(telem);
+      this.updateHud(telem);
+    }
     this.broadcastTelemetry(telem);
   }
 
   updateRadarMap(telem) {
+    const modalSchematic = document.getElementById('modal-schematic-slam');
+    const isModalOpen = modalSchematic && modalSchematic.style.display !== 'none';
+    if (!isModalOpen && this.currentTab !== 'simulation') {
+      return;
+    }
+
     if (!this.mapper && typeof UltrasonicMapper !== 'undefined') {
       this.mapper = new UltrasonicMapper('dashboard-map-canvas');
     }
@@ -4102,6 +4166,94 @@ class UIController {
       ctx.fillText('■ Roll (-90°..+90°)', w - 145, 15);
       ctx.fillStyle = '#00e676';
       ctx.fillText('■ Yaw (0°..360°)', w - 65, 15);
+    }
+  }
+
+  initCalibrationControls() {
+    const btnImu = document.getElementById('btn-cal-imu');
+    if (btnImu) {
+      btnImu.addEventListener('click', () => {
+        btnImu.disabled = true;
+        btnImu.textContent = '⏳ Zeroing IMU... Keep Flat & Still';
+        this.dispatchBenchCommand('cal imu');
+        setTimeout(() => {
+          btnImu.disabled = false;
+          btnImu.textContent = '🎯 Auto-Zero IMU (Stationary)';
+        }, 3000);
+      });
+    }
+
+    const btnSave = document.getElementById('btn-cal-save');
+    if (btnSave) {
+      btnSave.addEventListener('click', () => {
+        const getNum = (id, def) => {
+          const el = document.getElementById(id);
+          return el ? (parseFloat(el.value) || def) : def;
+        };
+        this.dispatchBenchCommand(`cal set us_front_offset ${getNum('cal-in-us-front', 0.0)}`);
+        this.dispatchBenchCommand(`cal set us_left_offset ${getNum('cal-in-us-left', 0.0)}`);
+        this.dispatchBenchCommand(`cal set us_right_offset ${getNum('cal-in-us-right', 0.0)}`);
+        this.dispatchBenchCommand(`cal set obstacle_front_cm ${getNum('cal-in-obs-front', 25.0)}`);
+        this.dispatchBenchCommand(`cal set tilt_home ${getNum('cal-in-tilt-home', 90)}`);
+        this.dispatchBenchCommand(`cal set trigger_engaged ${getNum('cal-in-trig-eng', 90)}`);
+        this.dispatchBenchCommand(`cal set motor_left_trim ${getNum('cal-in-m-left', 1.0)}`);
+        this.dispatchBenchCommand(`cal set motor_right_trim ${getNum('cal-in-m-right', 1.0)}`);
+        this.dispatchBenchCommand('cal save');
+        const badge = document.getElementById('cal-status-badge');
+        if (badge) {
+          badge.textContent = 'SAVING TO NVS...';
+          badge.className = 'status-pill-outline pill-yellow-outline';
+        }
+      });
+    }
+
+    const btnRefresh = document.getElementById('btn-cal-refresh');
+    if (btnRefresh) {
+      btnRefresh.addEventListener('click', () => {
+        this.dispatchBenchCommand('cal get');
+      });
+    }
+
+    const btnReset = document.getElementById('btn-cal-reset');
+    if (btnReset) {
+      btnReset.addEventListener('click', () => {
+        if (confirm('Reset all calibration parameters to factory defaults?')) {
+          this.dispatchBenchCommand('cal reset');
+        }
+      });
+    }
+  }
+
+  updateCalibrationUI(data) {
+    const setVal = (id, val) => {
+      const el = document.getElementById(id);
+      if (el && val !== undefined) el.value = val;
+    };
+    const setText = (id, txt) => {
+      const el = document.getElementById(id);
+      if (el && txt !== undefined) el.textContent = txt;
+    };
+
+    setVal('cal-in-us-front', data.us_front_offset);
+    setVal('cal-in-us-left', data.us_left_offset);
+    setVal('cal-in-us-right', data.us_right_offset);
+    setVal('cal-in-obs-front', data.obstacle_front_cm);
+    setVal('cal-in-tilt-home', data.tilt_home);
+    setVal('cal-in-trig-eng', data.trigger_engaged);
+    setVal('cal-in-m-left', data.motor_left_trim);
+    setVal('cal-in-m-right', data.motor_right_trim);
+
+    setText('cal-val-gx', (data.gyro_x_offset !== undefined) ? Number(data.gyro_x_offset).toFixed(1) : '0.0');
+    setText('cal-val-gy', (data.gyro_y_offset !== undefined) ? Number(data.gyro_y_offset).toFixed(1) : '0.0');
+    setText('cal-val-gz', (data.gyro_z_offset !== undefined) ? Number(data.gyro_z_offset).toFixed(1) : '0.0');
+    setText('cal-val-pitch', (data.pitch_offset !== undefined) ? Number(data.pitch_offset).toFixed(1) : '0.0');
+    setText('cal-val-roll', (data.roll_offset !== undefined) ? Number(data.roll_offset).toFixed(1) : '0.0');
+
+    const badge = document.getElementById('cal-status-badge');
+    if (badge) {
+      badge.textContent = 'NVS SYNCED';
+      badge.className = 'status-pill-outline pill-green-outline';
+      setTimeout(() => { badge.textContent = 'NVS LOADED'; }, 3000);
     }
   }
 

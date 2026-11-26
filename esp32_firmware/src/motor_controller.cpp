@@ -1,4 +1,5 @@
 #include "motor_controller.h"
+#include "calibration_manager.h"
 
 #if __has_include(<esp_arduino_version.h>)
 #include <esp_arduino_version.h>
@@ -91,7 +92,7 @@ void MotorController::stop() {
 
 void MotorController::_setLeftMotor(int speed) {
     _currentLeftPwm = speed;
-    int driveSpeed = speed;
+    int driveSpeed = (int)round((float)speed * calMgr.config.motor_left_trim);
 #if INVERT_LEFT_MOTOR
     driveSpeed = -driveSpeed;
 #endif
@@ -114,7 +115,7 @@ void MotorController::_setLeftMotor(int speed) {
 
 void MotorController::_setRightMotor(int speed) {
     _currentRightPwm = speed;
-    int driveSpeed = speed;
+    int driveSpeed = (int)round((float)speed * calMgr.config.motor_right_trim);
 #if INVERT_RIGHT_MOTOR
     driveSpeed = -driveSpeed;
 #endif

@@ -129,14 +129,8 @@ async def broadcast_to_clients(data_str: str):
 
 
 def enhance_frame_color(frame, sat_mult=1.65, contrast=1.18, brightness=8):
-    """Bumps up color saturation and contrast to eliminate grayish/null camera output."""
-    try:
-        adjusted = cv2.convertScaleAbs(frame, alpha=contrast, beta=brightness)
-        hsv = cv2.cvtColor(adjusted, cv2.COLOR_BGR2HSV)
-        hsv[:, :, 1] = cv2.multiply(hsv[:, :, 1], sat_mult)
-        return cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
-    except Exception:
-        return frame
+    """Zero-overhead pass-through to eliminate ~30% Pi 3B CPU load and prevent thermal throttling."""
+    return frame
 
 
 def camera_capture_worker():
@@ -235,9 +229,31 @@ def camera_capture_worker():
                             }
                             camera_status["flame_detected"] = True
                             camera_status["target"] = best_target
+
+                            # Forward confirmed visual target to ESP32 for autonomous servo/motor tracking
+                            if ser_conn and ser_conn.is_open:
+                                try:
+                                    target_pkt = json.dumps({
+                                        "event": "FIRE_CONFIRMED",
+                                        "confidence": best_target["confidence"],
+                                        "x": best_target["x"],
+                                        "y": best_target["y"],
+                                        "bbox": best_target["bbox"]
+                                    }) + "\n"
+                                    ser_conn.write(target_pkt.encode("utf-8"))
+                                    ser_conn.flush()
+                                except Exception:
+                                    pass
                         else:
+                            was_detected = camera_status.get("flame_detected", False)
                             camera_status["flame_detected"] = False
                             camera_status["target"] = None
+                            if was_detected and ser_conn and ser_conn.is_open:
+                                try:
+                                    ser_conn.write(b'{"event":"NO_FIRE"}\n')
+                                    ser_conn.flush()
+                                except Exception:
+                                    pass
                 except Exception:
                     pass
 
@@ -432,6 +448,13 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
     print(f"[TCP] Dashboard client connected from {peer}")
     connected_clients.add(writer)
 
+    if ser_conn and ser_conn.is_open:
+        try:
+            ser_conn.write(b"PI_READY\n")
+            ser_conn.flush()
+        except Exception:
+            pass
+
     welcome_log = json.dumps({
         "type": "PI_LOG",
         "data": {
@@ -449,7 +472,7 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
     status_pkt = json.dumps({
         "type": "HARDWARE_STATUS",
         "connected": esp_alive,
-        "port": f"Raspberry Pi 3B (192.168.137.200 -> {UART_PORT})",
+        "port": f"Raspberry Pi 3B (192.168.1.12 -> {UART_PORT})",
         "baudrate": UART_BAUD,
         "available_ports": [UART_PORT],
         "pi_metrics": metrics,
@@ -468,7 +491,14 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
             if cmd_str and ser_conn and ser_conn.is_open:
                 try:
                     ser_conn.write((cmd_str + "\n").encode("utf-8"))
+                    if cmd_str.lower() in ("start", "patrol"):
+                        ser_conn.write(b"START_PATROL\n")
+                    elif cmd_str.lower() in ("pause", "idle", "stop"):
+                        ser_conn.write(b"PAUSE\n")
+                    elif cmd_str.lower() in ("handshake", "ready"):
+                        ser_conn.write(b"PI_READY\n")
                     ser_conn.flush()
+                    print(f"[UART TX] Dispatched command to ESP32: {cmd_str}")
                 except Exception as write_err:
                     print(f"[UART TX ERR] {write_err}")
     except Exception as e:

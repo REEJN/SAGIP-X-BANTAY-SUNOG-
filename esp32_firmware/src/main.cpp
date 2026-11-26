@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include "config.h"
+#include "calibration_manager.h"
 #include "types.h"
 #include "motor_controller.h"
 #include "servo_controller.h"
@@ -28,6 +29,10 @@ void transitionTo(RobotState newState) {
                       robotStateToString(newState));
         currentState = newState;
         stateEnterMs = millis();
+        if (newState == STATE_IDLE || newState == STATE_BOOT_WAIT_PI) {
+            motorCtrl.stop();
+            servoCtrl.home();
+        }
     }
 }
 
@@ -61,6 +66,15 @@ void printTestMenu() {
     Serial.println(" [SENSORS]");
     Serial.println("   r      : Snapshot read of all sensors");
     Serial.println("   t      : Toggle continuous live sensor stream (250ms)");
+    Serial.println(" [SENSOR & ACTUATOR CALIBRATION (NVS PERSISTENT)]");
+    Serial.println("   cal / cal get           : View current calibration config JSON");
+    Serial.println("   cal imu                 : Auto-zero stationary IMU (gyro & pitch/roll offsets)");
+    Serial.println("   cal us <f|l|r> <offset> : Set ultrasonic offset cm (e.g. 'cal us f -2.0')");
+    Serial.println("   cal tilt <angle>        : Set tilt servo level home angle (e.g. 'cal tilt 88')");
+    Serial.println("   cal motor <l> <r>       : Set motor balance trims (e.g. 'cal motor 1.0 0.95')");
+    Serial.println("   cal set <key> <val>     : Set any calibration parameter");
+    Serial.println("   cal save                : Commit calibration to ESP32 Flash NVS");
+    Serial.println("   cal reset               : Factory reset calibration & save to NVS");
     Serial.println(" [SIMULATE VISION PACKETS (BENCH TEST)]");
     Serial.println("   sim    : Inject FIRE_CONFIRMED centered (x=0.50, y=0.50)");
     Serial.println("   simL   : Inject FIRE_CONFIRMED on LEFT  (x=0.20, y=0.50)");
@@ -75,135 +89,270 @@ void printTestMenu() {
     Serial.println("=======================================================\n");
 }
 
+void executeCommand(String cmd) {
+    cmd.trim();
+    if (cmd.length() == 0) return;
+
+    if (cmd.equalsIgnoreCase("help") || cmd.equalsIgnoreCase("m") || cmd.equals("?")) {
+        printTestMenu();
+    } else if (cmd.equalsIgnoreCase("check us") || cmd.equalsIgnoreCase("diag us") || cmd.equalsIgnoreCase("us")) {
+        Serial.println("\n========== HC-SR04 ULTRASONIC SENSOR HARDWARE PIN DIAGNOSTIC ==========");
+        uint8_t trigs[3] = {PIN_TRIG_FRONT, PIN_TRIG_LEFT, PIN_TRIG_RIGHT};
+        uint8_t echos[3] = {PIN_ECHO_FRONT, PIN_ECHO_LEFT, PIN_ECHO_RIGHT};
+        const char* names[3] = {"FRONT (Trig 4 / Echo 36 VP)", "LEFT (Trig 32 / Echo 39 VN)", "RIGHT (Trig 33 / Echo 35)"};
+
+        for (int i = 0; i < 3; i++) {
+            uint8_t tPin = trigs[i];
+            uint8_t ePin = echos[i];
+            int initialEcho = digitalRead(ePin);
+            Serial.printf("\n[%s]\n  Trig Pin: %d | Echo Pin: %d\n  Initial Echo Level: %s (%d)\n",
+                          names[i], tPin, ePin, initialEcho ? "HIGH (WARNING: STUCK HIGH?)" : "LOW (NORMAL)", initialEcho);
+
+            // Manual pulse and microsecond capture
+            digitalWrite(tPin, LOW);
+            delayMicroseconds(5);
+            digitalWrite(tPin, HIGH);
+            delayMicroseconds(10);
+            digitalWrite(tPin, LOW);
+
+            uint32_t tStart = micros();
+            uint32_t tHigh = 0;
+            uint32_t tLow = 0;
+            bool sawHigh = false;
+
+            // Wait up to 35ms (35000 us)
+            while ((micros() - tStart) < 35000) {
+                if (!sawHigh && digitalRead(ePin) == HIGH) {
+                    sawHigh = true;
+                    tHigh = micros();
+                } else if (sawHigh && digitalRead(ePin) == LOW) {
+                    tLow = micros();
+                    break;
+                }
+            }
+
+            if (sawHigh && tLow > tHigh) {
+                uint32_t dur = tLow - tHigh;
+                float cm = (float)dur / 58.2f;
+                Serial.printf("  RESULT: Echo Pulse DETECTED! Width = %u us -> Distance = %.1f cm\n", dur, cm);
+            } else if (sawHigh && tLow == 0) {
+                Serial.printf("  RESULT: Echo went HIGH after %u us but NEVER went LOW (stuck HIGH!)\n", tHigh - tStart);
+            } else {
+                Serial.printf("  RESULT: Echo NEVER went HIGH (No return pulse detected within 35ms)\n");
+            }
+
+            // Also test pulseIn
+            digitalWrite(tPin, LOW);
+            delayMicroseconds(5);
+            digitalWrite(tPin, HIGH);
+            delayMicroseconds(10);
+            digitalWrite(tPin, LOW);
+            unsigned long pInDur = pulseIn(ePin, HIGH, 35000);
+            Serial.printf("  pulseIn() test: duration = %lu us (%.1f cm)\n", pInDur, pInDur > 0 ? (pInDur / 58.2f) : -1.0f);
+            delay(80);
+        }
+        Serial.println("========================================================================\n");
+    } else if (cmd.equalsIgnoreCase("check") || cmd.equalsIgnoreCase("c")) {
+        transitionTo(STATE_MANUAL_TEST);
+        motorCtrl.runDriverCheck();
+    } else if (cmd.equalsIgnoreCase("pins") || cmd.equalsIgnoreCase("p")) {
+        transitionTo(STATE_MANUAL_TEST);
+        motorCtrl.testDirectGpios();
+    } else if (cmd.equalsIgnoreCase("w")) {
+        transitionTo(STATE_MANUAL_TEST);
+        lastManualCmdMs = millis();
+        motorCtrl.forward(SPEED_APPROACH_BASE);
+        Serial.println("[CMD] Moving FORWARD (Continuous Teleop)");
+    } else if (cmd.equalsIgnoreCase("s")) {
+        transitionTo(STATE_MANUAL_TEST);
+        lastManualCmdMs = millis();
+        motorCtrl.reverse(SPEED_APPROACH_BASE);
+        Serial.println("[CMD] Moving REVERSE (Continuous Teleop)");
+    } else if (cmd.equalsIgnoreCase("a")) {
+        transitionTo(STATE_MANUAL_TEST);
+        lastManualCmdMs = millis();
+        motorCtrl.pivotLeft(SPEED_PIVOT_ALIGN);
+        Serial.println("[CMD] Pivoting LEFT (Continuous Teleop)");
+    } else if (cmd.equalsIgnoreCase("d")) {
+        transitionTo(STATE_MANUAL_TEST);
+        lastManualCmdMs = millis();
+        motorCtrl.pivotRight(SPEED_PIVOT_ALIGN);
+        Serial.println("[CMD] Pivoting RIGHT (Continuous Teleop)");
+    } else if (cmd.equalsIgnoreCase("x")) {
+        transitionTo(STATE_MANUAL_TEST);
+        motorCtrl.stop();
+        servoCtrl.releaseExtinguisher();
+        Serial.println("[CMD] STOP: All actuators halted.");
+    } else if (cmd.equalsIgnoreCase("u")) {
+        int newAngle = servoCtrl.getAngle() + 10;
+        servoCtrl.setAngle(newAngle);
+        Serial.printf("[CMD] Tilt UP: %d deg\n", servoCtrl.getAngle());
+    } else if (cmd.equalsIgnoreCase("j")) {
+        int newAngle = servoCtrl.getAngle() - 10;
+        servoCtrl.setAngle(newAngle);
+        Serial.printf("[CMD] Tilt DOWN: %d deg\n", servoCtrl.getAngle());
+    } else if (cmd.equalsIgnoreCase("h")) {
+        servoCtrl.home();
+        Serial.printf("[CMD] Tilt HOME: %d deg (level)\n", servoCtrl.getAngle());
+    } else if (cmd.startsWith("tilt ") || cmd.startsWith("TILT ")) {
+        int newAngle = cmd.substring(5).toInt();
+        servoCtrl.setAngle(newAngle);
+        Serial.printf("[CMD] Tilt turret set to %d deg\n", servoCtrl.getAngle());
+    } else if (cmd.equalsIgnoreCase("sweep")) {
+        Serial.println("[TEST] Executing full servo sweep...");
+        for (int a = 90; a >= SERVO_TILT_MIN; a -= 2) { servoCtrl.setAngle(a); delay(20); }
+        for (int a = SERVO_TILT_MIN; a <= SERVO_TILT_MAX; a += 2) { servoCtrl.setAngle(a); delay(20); }
+        for (int a = SERVO_TILT_MAX; a >= SERVO_TILT_HOME; a -= 2) { servoCtrl.setAngle(a); delay(20); }
+        Serial.println("[TEST] Sweep complete. Restored to 90 deg.");
+    } else if (cmd.equalsIgnoreCase("f")) {
+        transitionTo(STATE_MANUAL_TEST);
+        Serial.println("[TEST] Squeezing Fire Extinguisher Can Trigger (MG996R on GPIO 23) for 1.0 second...");
+        servoCtrl.triggerExtinguisher();
+        delay(1000);
+        servoCtrl.releaseExtinguisher();
+        Serial.println("[TEST] Extinguisher trigger released.");
+    } else if (cmd.equalsIgnoreCase("start") || cmd.equalsIgnoreCase("patrol") || cmd.equalsIgnoreCase("g")) {
+        transitionTo(STATE_SEARCHING);
+        Serial.println("[CMD] Autonomous patrol started (STATE_SEARCHING).");
+        Serial2.println("{\"type\":\"ESP32_ACK\",\"msg\":\"PATROL_STARTED\",\"new_state\":\"SEARCHING\"}");
+    } else if (cmd.equalsIgnoreCase("pause") || cmd.equalsIgnoreCase("idle") || cmd.equalsIgnoreCase("stop")) {
+        motorCtrl.stop();
+        servoCtrl.home();
+        transitionTo(STATE_IDLE);
+        Serial.println("[CMD] Robot halted in safe standby (STATE_IDLE).");
+        Serial2.println("{\"type\":\"ESP32_ACK\",\"msg\":\"PAUSE_CONFIRMED\",\"new_state\":\"IDLE\"}");
+    } else if (cmd.equalsIgnoreCase("handshake") || cmd.equalsIgnoreCase("ready") || cmd.equalsIgnoreCase("PI_READY")) {
+        transitionTo(STATE_IDLE);
+        Serial.println("[HANDSHAKE] Pi handshake confirmed! Robot armed in STATE_IDLE.");
+        Serial2.println("{\"type\":\"ESP32_ACK\",\"msg\":\"HANDSHAKE_CONFIRMED\",\"new_state\":\"IDLE\"}");
+    } else if (cmd.equalsIgnoreCase("r")) {
+        Serial.printf("[SENSORS] Front: %.1f cm | Left: %.1f cm | Right: %.1f cm | Flame Sensor: [%s]\n",
+                      sensorMgr.getFrontDistance(),
+                      sensorMgr.getLeftDistance(),
+                      sensorMgr.getRightDistance(),
+                      sensorMgr.isFlameDetected() ? "FIRE DETECTED!" : "CLEAR");
+    } else if (cmd.equalsIgnoreCase("t")) {
+        streamSensorsActive = !streamSensorsActive;
+        Serial.printf("[TEST] Continuous sensor stream: %s\n",
+                      streamSensorsActive ? "ENABLED (Type 't' to stop)" : "DISABLED");
+    } else if (cmd.equalsIgnoreCase("sim")) {
+        parser.injectTarget(EVENT_FIRE_CONFIRMED, 0.95f, 0.50f, 0.50f);
+        Serial.println("[SIM] Injected FIRE_CONFIRMED centered (x=0.50, y=0.50)");
+        if (currentState == STATE_MANUAL_TEST) {
+            Serial.println("[SIM] Note: Type 'auto' to enable autonomous tracking!");
+        }
+    } else if (cmd.equalsIgnoreCase("simL")) {
+        parser.injectTarget(EVENT_FIRE_CONFIRMED, 0.92f, 0.20f, 0.50f);
+        Serial.println("[SIM] Injected FIRE_CONFIRMED on LEFT (x=0.20, y=0.50)");
+        if (currentState == STATE_MANUAL_TEST) {
+            Serial.println("[SIM] Note: Type 'auto' to enable autonomous tracking!");
+        }
+    } else if (cmd.equalsIgnoreCase("simR")) {
+        parser.injectTarget(EVENT_FIRE_CONFIRMED, 0.92f, 0.80f, 0.50f);
+        Serial.println("[SIM] Injected FIRE_CONFIRMED on RIGHT (x=0.80, y=0.50)");
+        if (currentState == STATE_MANUAL_TEST) {
+            Serial.println("[SIM] Note: Type 'auto' to enable autonomous tracking!");
+        }
+    } else if (cmd.equalsIgnoreCase("simU")) {
+        parser.injectTarget(EVENT_FIRE_CONFIRMED, 0.90f, 0.50f, 0.20f);
+        Serial.println("[SIM] Injected FIRE_CONFIRMED ELEVATED (x=0.50, y=0.20)");
+    } else if (cmd.equalsIgnoreCase("simD")) {
+        parser.injectTarget(EVENT_FIRE_CONFIRMED, 0.90f, 0.50f, 0.80f);
+        Serial.println("[SIM] Injected FIRE_CONFIRMED LOW (x=0.50, y=0.80)");
+    } else if (cmd.equalsIgnoreCase("clear")) {
+        parser.injectTarget(EVENT_NO_FIRE, 0.0f, 0.5f, 0.5f);
+        Serial.println("[SIM] Injected NO_FIRE target cleared.");
+    } else if (cmd.equalsIgnoreCase("test")) {
+        transitionTo(STATE_MANUAL_TEST);
+        motorCtrl.stop();
+        servoCtrl.releaseExtinguisher();
+        Serial.println("[MODE] Entered MANUAL_TEST mode. Autonomous navigation paused.");
+        Serial.println("       Type 'help' or 'm' to see all test commands.");
+    } else if (cmd.equalsIgnoreCase("auto")) {
+        transitionTo(STATE_SEARCHING);
+        Serial.println("[MODE] Resumed AUTONOMOUS firefighting operation.");
+    } else if (cmd.equalsIgnoreCase("cal") || cmd.equalsIgnoreCase("cal get")) {
+        Serial.println(calMgr.toJson());
+        Serial2.println(calMgr.toJson());
+    } else if (cmd.equalsIgnoreCase("cal imu")) {
+        transitionTo(STATE_MANUAL_TEST);
+        sensorMgr.calibrateImu(60);
+    } else if (cmd.equalsIgnoreCase("cal save")) {
+        calMgr.save();
+        Serial.println("[CAL] Successfully committed to NVS flash memory.");
+        Serial2.println("{\"type\":\"ESP32_ACK\",\"msg\":\"CAL_SAVED\"}");
+        Serial2.println(calMgr.toJson());
+    } else if (cmd.equalsIgnoreCase("cal reset")) {
+        calMgr.resetDefaults();
+        calMgr.save();
+        servoCtrl.home();
+        Serial.println("[CAL] Restored factory defaults & saved to NVS flash.");
+        Serial2.println("{\"type\":\"ESP32_ACK\",\"msg\":\"CAL_RESET\"}");
+        Serial2.println(calMgr.toJson());
+    } else if (cmd.startsWith("cal set ") || cmd.startsWith("CAL SET ")) {
+        String rest = cmd.substring(8);
+        rest.trim();
+        int spaceIdx = rest.indexOf(' ');
+        if (spaceIdx > 0) {
+            String key = rest.substring(0, spaceIdx);
+            String val = rest.substring(spaceIdx + 1);
+            key.trim(); val.trim();
+            if (calMgr.setParam(key, val)) {
+                calMgr.save();
+                Serial.printf("[CAL] Parameter '%s' set to '%s' (SAVED TO NVS)\n", key.c_str(), val.c_str());
+                Serial2.printf("{\"type\":\"ESP32_ACK\",\"msg\":\"CAL_PARAM_SET\",\"key\":\"%s\",\"val\":%s}\n", key.c_str(), val.c_str());
+                Serial2.println(calMgr.toJson());
+            } else {
+                Serial.printf("[CAL] Failed: Unknown key '%s'\n", key.c_str());
+            }
+        }
+    } else if (cmd.startsWith("cal us ") || cmd.startsWith("CAL US ")) {
+        String rest = cmd.substring(7);
+        rest.trim();
+        int spaceIdx = rest.indexOf(' ');
+        if (spaceIdx > 0) {
+            char which = rest.charAt(0);
+            float off = rest.substring(spaceIdx + 1).toFloat();
+            if (which == 'f' || which == 'F') calMgr.config.us_front_offset = off;
+            else if (which == 'l' || which == 'L') calMgr.config.us_left_offset = off;
+            else if (which == 'r' || which == 'R') calMgr.config.us_right_offset = off;
+            calMgr.save();
+            Serial.printf("[CAL] Ultrasonic sensor '%c' offset set to %.2f cm (SAVED TO NVS)\n", which, off);
+            Serial2.println(calMgr.toJson());
+        }
+    } else if (cmd.startsWith("cal tilt ") || cmd.startsWith("CAL TILT ")) {
+        int angle = cmd.substring(9).toInt();
+        calMgr.config.tilt_home = constrain(angle, 45, 135);
+        calMgr.save();
+        servoCtrl.home();
+        Serial.printf("[CAL] Tilt home angle set to %d deg (SAVED TO NVS)\n", calMgr.config.tilt_home);
+        Serial2.println(calMgr.toJson());
+    } else if (cmd.startsWith("cal motor ") || cmd.startsWith("CAL MOTOR ")) {
+        String rest = cmd.substring(10);
+        rest.trim();
+        int spaceIdx = rest.indexOf(' ');
+        if (spaceIdx > 0) {
+            float lTrim = rest.substring(0, spaceIdx).toFloat();
+            float rTrim = rest.substring(spaceIdx + 1).toFloat();
+            calMgr.config.motor_left_trim = constrain(lTrim, 0.5f, 1.5f);
+            calMgr.config.motor_right_trim = constrain(rTrim, 0.5f, 1.5f);
+            calMgr.save();
+            Serial.printf("[CAL] Motor balance trims set: Left=%.3f, Right=%.3f (SAVED TO NVS)\n", lTrim, rTrim);
+            Serial2.println(calMgr.toJson());
+        }
+    } else {
+        Serial.printf("Unknown command '%s'. Type 'help' or 'm' for menu.\n", cmd.c_str());
+    }
+}
+
 void handleSerialCommands() {
     while (Serial.available() > 0) {
         char c = (char)Serial.read();
         if (c == '\r' || c == '\n') {
             serialInputBuffer.trim();
             if (serialInputBuffer.length() > 0) {
-                String cmd = serialInputBuffer;
+                executeCommand(serialInputBuffer);
                 serialInputBuffer = "";
-
-                if (cmd.equalsIgnoreCase("help") || cmd.equalsIgnoreCase("m") || cmd.equals("?")) {
-                    printTestMenu();
-                } else if (cmd.equalsIgnoreCase("check") || cmd.equalsIgnoreCase("c")) {
-                    transitionTo(STATE_MANUAL_TEST);
-                    motorCtrl.runDriverCheck();
-                } else if (cmd.equalsIgnoreCase("pins") || cmd.equalsIgnoreCase("p")) {
-                    transitionTo(STATE_MANUAL_TEST);
-                    motorCtrl.testDirectGpios();
-                } else if (cmd.equalsIgnoreCase("w")) {
-                    transitionTo(STATE_MANUAL_TEST);
-                    lastManualCmdMs = millis();
-                    motorCtrl.forward(SPEED_APPROACH_BASE);
-                    Serial.println("[CMD] Moving FORWARD (Continuous Teleop)");
-                } else if (cmd.equalsIgnoreCase("s")) {
-                    transitionTo(STATE_MANUAL_TEST);
-                    lastManualCmdMs = millis();
-                    motorCtrl.reverse(SPEED_APPROACH_BASE);
-                    Serial.println("[CMD] Moving REVERSE (Continuous Teleop)");
-                } else if (cmd.equalsIgnoreCase("a")) {
-                    transitionTo(STATE_MANUAL_TEST);
-                    lastManualCmdMs = millis();
-                    motorCtrl.pivotLeft(SPEED_PIVOT_ALIGN);
-                    Serial.println("[CMD] Pivoting LEFT (Continuous Teleop)");
-                } else if (cmd.equalsIgnoreCase("d")) {
-                    transitionTo(STATE_MANUAL_TEST);
-                    lastManualCmdMs = millis();
-                    motorCtrl.pivotRight(SPEED_PIVOT_ALIGN);
-                    Serial.println("[CMD] Pivoting RIGHT (Continuous Teleop)");
-                } else if (cmd.equalsIgnoreCase("x")) {
-                    transitionTo(STATE_MANUAL_TEST);
-                    motorCtrl.stop();
-                    servoCtrl.releaseExtinguisher();
-                    Serial.println("[CMD] STOP: All actuators halted.");
-                } else if (cmd.equalsIgnoreCase("u")) {
-                    int newAngle = servoCtrl.getAngle() + 10;
-                    servoCtrl.setAngle(newAngle);
-                    Serial.printf("[CMD] Tilt UP: %d deg\n", servoCtrl.getAngle());
-                } else if (cmd.equalsIgnoreCase("j")) {
-                    int newAngle = servoCtrl.getAngle() - 10;
-                    servoCtrl.setAngle(newAngle);
-                    Serial.printf("[CMD] Tilt DOWN: %d deg\n", servoCtrl.getAngle());
-                } else if (cmd.equalsIgnoreCase("h")) {
-                    servoCtrl.home();
-                    Serial.printf("[CMD] Tilt HOME: %d deg (level)\n", servoCtrl.getAngle());
-                } else if (cmd.startsWith("tilt ") || cmd.startsWith("TILT ")) {
-                    int newAngle = cmd.substring(5).toInt();
-                    servoCtrl.setAngle(newAngle);
-                    Serial.printf("[CMD] Tilt turret set to %d deg\n", servoCtrl.getAngle());
-                } else if (cmd.equalsIgnoreCase("sweep")) {
-                    Serial.println("[TEST] Executing full servo sweep...");
-                    for (int a = 90; a >= SERVO_TILT_MIN; a -= 2) { servoCtrl.setAngle(a); delay(20); }
-                    for (int a = SERVO_TILT_MIN; a <= SERVO_TILT_MAX; a += 2) { servoCtrl.setAngle(a); delay(20); }
-                    for (int a = SERVO_TILT_MAX; a >= SERVO_TILT_HOME; a -= 2) { servoCtrl.setAngle(a); delay(20); }
-                    Serial.println("[TEST] Sweep complete. Restored to 90 deg.");
-                } else if (cmd.equalsIgnoreCase("f")) {
-                    transitionTo(STATE_MANUAL_TEST);
-                    Serial.println("[TEST] Squeezing Fire Extinguisher Can Trigger (MG996R on GPIO 23) for 1.0 second...");
-                    servoCtrl.triggerExtinguisher();
-                    delay(1000);
-                    servoCtrl.releaseExtinguisher();
-                    Serial.println("[TEST] Extinguisher trigger released.");
-                } else if (cmd.equalsIgnoreCase("start") || cmd.equalsIgnoreCase("patrol") || cmd.equalsIgnoreCase("g")) {
-                    transitionTo(STATE_SEARCHING);
-                    Serial.println("[CMD] Autonomous patrol started (STATE_SEARCHING).");
-                } else if (cmd.equalsIgnoreCase("pause") || cmd.equalsIgnoreCase("idle") || cmd.equalsIgnoreCase("stop")) {
-                    motorCtrl.stop();
-                    transitionTo(STATE_IDLE);
-                    Serial.println("[CMD] Robot halted in safe standby (STATE_IDLE).");
-                } else if (cmd.equalsIgnoreCase("handshake") || cmd.equalsIgnoreCase("ready")) {
-                    transitionTo(STATE_IDLE);
-                    Serial.println("[HANDSHAKE] Manual override: Pi handshake confirmed (STATE_IDLE).");
-                } else if (cmd.equalsIgnoreCase("r")) {
-                    Serial.printf("[SENSORS] Front: %.1f cm | Left: %.1f cm | Right: %.1f cm | Flame Sensor: [%s]\n",
-                                  sensorMgr.getFrontDistance(),
-                                  sensorMgr.getLeftDistance(),
-                                  sensorMgr.getRightDistance(),
-                                  sensorMgr.isFlameDetected() ? "FIRE DETECTED!" : "CLEAR");
-                } else if (cmd.equalsIgnoreCase("t")) {
-                    streamSensorsActive = !streamSensorsActive;
-                    Serial.printf("[TEST] Continuous sensor stream: %s\n",
-                                  streamSensorsActive ? "ENABLED (Type 't' to stop)" : "DISABLED");
-                } else if (cmd.equalsIgnoreCase("sim")) {
-                    parser.injectTarget(EVENT_FIRE_CONFIRMED, 0.95f, 0.50f, 0.50f);
-                    Serial.println("[SIM] Injected FIRE_CONFIRMED centered (x=0.50, y=0.50)");
-                    if (currentState == STATE_MANUAL_TEST) {
-                        Serial.println("[SIM] Note: Type 'auto' to enable autonomous tracking!");
-                    }
-                } else if (cmd.equalsIgnoreCase("simL")) {
-                    parser.injectTarget(EVENT_FIRE_CONFIRMED, 0.92f, 0.20f, 0.50f);
-                    Serial.println("[SIM] Injected FIRE_CONFIRMED on LEFT (x=0.20, y=0.50)");
-                    if (currentState == STATE_MANUAL_TEST) {
-                        Serial.println("[SIM] Note: Type 'auto' to enable autonomous tracking!");
-                    }
-                } else if (cmd.equalsIgnoreCase("simR")) {
-                    parser.injectTarget(EVENT_FIRE_CONFIRMED, 0.92f, 0.80f, 0.50f);
-                    Serial.println("[SIM] Injected FIRE_CONFIRMED on RIGHT (x=0.80, y=0.50)");
-                    if (currentState == STATE_MANUAL_TEST) {
-                        Serial.println("[SIM] Note: Type 'auto' to enable autonomous tracking!");
-                    }
-                } else if (cmd.equalsIgnoreCase("simU")) {
-                    parser.injectTarget(EVENT_FIRE_CONFIRMED, 0.90f, 0.50f, 0.20f);
-                    Serial.println("[SIM] Injected FIRE_CONFIRMED ELEVATED (x=0.50, y=0.20)");
-                } else if (cmd.equalsIgnoreCase("simD")) {
-                    parser.injectTarget(EVENT_FIRE_CONFIRMED, 0.90f, 0.50f, 0.80f);
-                    Serial.println("[SIM] Injected FIRE_CONFIRMED LOW (x=0.50, y=0.80)");
-                } else if (cmd.equalsIgnoreCase("clear")) {
-                    parser.injectTarget(EVENT_NO_FIRE, 0.0f, 0.5f, 0.5f);
-                    Serial.println("[SIM] Injected NO_FIRE target cleared.");
-                } else if (cmd.equalsIgnoreCase("test")) {
-                    transitionTo(STATE_MANUAL_TEST);
-                    motorCtrl.stop();
-                    servoCtrl.releaseExtinguisher();
-                    Serial.println("[MODE] Entered MANUAL_TEST mode. Autonomous navigation paused.");
-                    Serial.println("       Type 'help' or 'm' to see all test commands.");
-                } else if (cmd.equalsIgnoreCase("auto")) {
-                    transitionTo(STATE_SEARCHING);
-                    Serial.println("[MODE] Resumed AUTONOMOUS firefighting operation.");
-                } else {
-                    Serial.printf("Unknown command '%s'. Type 'help' or 'm' for menu.\n", cmd.c_str());
-                }
             }
         } else {
             serialInputBuffer += c;
@@ -230,6 +379,10 @@ void setup() {
     Serial.println("\n==============================================");
     Serial.println("   BANTAY-SUNOG: ESP32 Actuation Controller   ");
     Serial.println("==============================================");
+
+    // Load persistent calibration from ESP32 NVS Flash
+    Serial.println("[INIT] Loading persistent calibration from NVS flash...");
+    calMgr.begin();
 
     // 2. Initialize subsystems
     Serial.println("[INIT] Initializing UART2 communication with Pi...");
@@ -259,6 +412,9 @@ void loop() {
 
     // 1. Process incoming messages from Raspberry Pi
     parser.update();
+    if (parser.hasCommand()) {
+        executeCommand(parser.getCommand());
+    }
 
     // 2. Poll sensors (ultrasonic round-robin, flame sensor) and update servos
     sensorMgr.update();
@@ -310,7 +466,6 @@ void loop() {
         // =====================================================================
         case STATE_IDLE: {
             motorCtrl.stop();
-            servoCtrl.home();
             break;
         }
 

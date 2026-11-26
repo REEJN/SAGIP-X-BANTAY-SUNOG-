@@ -28,6 +28,9 @@ public:
     void invalidateTarget();
     void injectTarget(VisionEvent evt, float conf, float x, float y);
 
+    bool hasCommand() const { return _hasCommand; }
+    String getCommand() { _hasCommand = false; return _pendingCommand; }
+
 private:
     void _parseJsonLine(const char* line);
 
@@ -35,4 +38,6 @@ private:
     char _rxBuffer[384];
     size_t _rxIndex;
     bool _newMsgParsed;
+    bool _hasCommand;
+    String _pendingCommand;
 };

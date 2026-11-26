@@ -3,52 +3,239 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SAGIP-X: Defense Telemetry Dashboard & Digital Twin</title>
-  <link rel="stylesheet" href="css/dashboard.css?v=26">
-  <!-- Three.js & Controls from trusted CDN -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+  <title>SAGIP-X: BANTAY-SUNOG | Professional Hardware Telemetry Cockpit</title>
+  <link rel="stylesheet" href="css/dashboard.css?v=30">
+  <style>
+    /* Professional Plain & Ultra-Fast Dashboard Overrides */
+    body {
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      background: #060b14 !important;
+    }
 
+    .cockpit-top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      background: rgba(10, 18, 30, 0.88);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 10px 18px;
+    }
+
+    .pro-dashboard-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 16px 20px 40px 20px;
+      max-width: 1720px;
+      margin: 0 auto;
+    }
+
+    .pro-grid-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .pro-grid-mid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 1200px) {
+      .pro-grid-top, .pro-grid-mid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .pro-card {
+      background: var(--glass-surface);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--glass-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pro-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(148, 184, 224, 0.12);
+      padding-bottom: 10px;
+    }
+
+    .pro-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-transform: uppercase;
+      font-family: var(--font-mono, monospace);
+    }
+
+    .pro-card-subtitle {
+      font-size: 11px;
+      color: #94a8bf;
+      font-family: var(--font-sans);
+    }
+
+    /* Live Video Feed Container */
+    .pro-camera-viewport {
+      position: relative;
+      background: #03060a;
+      border-radius: 8px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      max-height: 380px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(148, 184, 224, 0.14);
+    }
+
+    .pro-camera-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .pro-camera-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* Bench Buttons Grid */
+    .pro-bench-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .pro-bench-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    /* Dual Terminal Streams */
+    .pro-terminals-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      height: 300px;
+    }
+
+    @media (max-width: 900px) {
+      .pro-terminals-grid {
+        grid-template-columns: 1fr;
+        height: 500px;
+      }
+    }
+
+    .pro-terminal-pane {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid rgba(148, 184, 224, 0.14);
+      border-radius: 8px;
+      background: #040810;
+      overflow: hidden;
+    }
+
+    .pro-terminal-header {
+      padding: 8px 12px;
+      background: rgba(148, 184, 224, 0.06);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono, monospace);
+      font-size: 11px;
+      font-weight: 700;
+      border-bottom: 1px solid rgba(148, 184, 224, 0.1);
+    }
+
+    .pro-terminal-body {
+      flex: 1;
+      padding: 10px;
+      overflow-y: auto;
+      font-family: var(--font-mono, monospace);
+      font-size: 11px;
+      line-height: 1.6;
+      color: #93c5fd;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .sonar-big-metric {
+      font-size: 26px;
+      font-weight: 800;
+      font-family: var(--font-mono, monospace);
+      color: #00ff88;
+    }
+
+    .badge-clear {
+      background: rgba(52, 211, 153, 0.12);
+      color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-fire {
+      background: rgba(251, 113, 133, 0.15);
+      color: #fb7185;
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      animation: flamePulse 1s infinite alternate;
+    }
+
+    @keyframes flamePulse {
+      from { box-shadow: 0 0 4px rgba(251, 113, 133, 0.2); }
+      to { box-shadow: 0 0 14px rgba(251, 113, 133, 0.6); }
+    }
+  </style>
 </head>
 <body>
 
   <!-- ========================================================================
-       TOP GLOBAL HEADER & PRIMARY NAVIGATION
+       TOP GLOBAL HEADER & TELEMETRY STATUS BAR
        ======================================================================== -->
-  <header class="cockpit-top-bar" style="pointer-events: auto; z-index: 50;">
+  <header class="cockpit-top-bar">
     <div class="cockpit-brand-group">
       <div class="cockpit-logo-badge">SAGIP-X<span>//</span>BANTAY-SUNOG</div>
       
-      <!-- Primary Navigation Tabs -->
-      <nav class="cockpit-nav-tabs">
-        <button id="tab-nav-telemetry" class="cockpit-nav-tab active" data-tab="telemetry">
-          <span>📊</span> OPERATIONS TELEMETRY
-        </button>
-        <button id="tab-nav-simulation" class="cockpit-nav-tab" data-tab="simulation">
-          <span>🎮</span> 3D SIMULATION ARENA
-        </button>
-      </nav>
+      <div class="header-metric-block">
+        <span class="header-metric-label">STATUS</span>
+        <span id="ws-status-text" class="status-pill-outline pill-green-outline">BRIDGE ONLINE</span>
+      </div>
 
       <div class="header-metric-block">
-        <span class="header-metric-label">MISSION</span>
-        <span class="header-metric-val">DF-SAGIP-01</span>
+        <span class="header-metric-label">LINK</span>
+        <span id="cockpit-hw-status" class="status-pill-outline pill-green-outline">LINKED</span>
       </div>
-      <div class="header-metric-block">
-        <span class="header-metric-label">UTC TIME</span>
-        <span id="cockpit-utc-time" class="header-metric-val">14:04:00</span>
-      </div>
-      <div class="header-metric-block">
-        <span class="header-metric-label">UPTIME</span>
-        <span id="cockpit-uptime" class="header-metric-val">00:00:00</span>
-      </div>
-    </div>
 
-    <div class="cockpit-header-items">
-      <div class="waveform-pill-box">
-        <span class="status-pill-outline pill-green-outline" style="border:none; padding:0; background:transparent;">▶ AES-256 ACTIVE</span>
-        <canvas id="secure-waveform-canvas" class="waveform-canvas" width="85" height="22"></canvas>
+      <div class="header-metric-block">
+        <span class="header-metric-label">TARGET IP / PORT</span>
+        <span id="cockpit-port-val" class="header-metric-val" style="font-size: 11px;">192.168.1.12:8888</span>
       </div>
 
       <div class="header-metric-block">
@@ -57,646 +244,536 @@
       </div>
 
       <div class="header-metric-block">
-        <span class="header-metric-label">HARDWARE</span>
-        <span id="cockpit-hw-status" class="status-pill-outline pill-green-outline">LINKED</span>
+        <span class="header-metric-label">UPTIME</span>
+        <span id="cockpit-uptime" class="header-metric-val">00:00:00</span>
       </div>
 
       <div class="header-metric-block">
-        <span class="header-metric-label">PORT</span>
-        <span id="cockpit-port-val" class="header-metric-val" style="font-size: 11px;">192.168.137.200:8888</span>
+        <span class="header-metric-label">UTC</span>
+        <span id="cockpit-utc-time" class="header-metric-val">14:04:00</span>
       </div>
     </div>
 
     <div class="cockpit-header-actions">
-      <button id="btn-download-logs" class="btn-hud btn-hud-primary" title="Export session telemetry logs as JSON">
-        <span class="btn-icon">💾</span> EXPORT LOGS
-      </button>
-      <button id="btn-toggle-slam-modal" class="icon-tool-btn" title="Toggle Tactical SLAM Occupancy Grid">🗺️</button>
-      <button id="btn-toggle-cam-modal" class="icon-tool-btn" title="Toggle Live Optical Camera Window">👁️</button>
-      <button id="btn-toggle-term-modal" class="icon-tool-btn" title="Toggle Pi & ESP32 UART Terminals">💻</button>
-      <button id="btn-toggle-bench-modal" class="icon-tool-btn" title="Hardware Direct Bench Test">🛠️</button>
+      <button class="bench-btn success" data-cmd="start" style="padding: 6px 14px; font-weight: bold;">▶ START</button>
+      <button class="bench-btn warning" data-cmd="pause" style="padding: 6px 14px; font-weight: bold;">⏸ STANDBY</button>
+      <button id="btn-download-logs" class="btn-hud btn-hud-primary" title="Export session telemetry logs as JSON">💾 EXPORT</button>
       <button id="btn-global-estop" class="btn-hud btn-hud-danger" style="font-weight: bold; letter-spacing: 1px;">🛑 E-STOP</button>
     </div>
   </header>
 
   <!-- ========================================================================
-       TAB CONTAINER
+       MAIN DASHBOARD: 100% 3D-FREE, CLEAN & LIGHTWEIGHT TELEMETRY
        ======================================================================== -->
-  <div class="tab-view-container">
+  <main class="pro-dashboard-layout">
 
-    <!-- ----------------------------------------------------------------------
-         TAB 1: OPERATIONS TELEMETRY (MAIN DASHBOARD + STATIC 3D ROBOT INSPECTOR)
-         ---------------------------------------------------------------------- -->
-    <section id="view-telemetry-cockpit" class="tab-view active">
-      <div class="defense-cockpit-viewport">
+    <!-- ROW 1: LIVE VISION FEED & TRI-SONIC PERCEPTION -->
+    <div class="pro-grid-top">
 
-        <!-- A. CENTER STAGE: STATIC 3D SAGIP-X ROBOT INSPECTOR -->
-        <div class="static-robot-viewport">
-          <!-- Floating Inspector Toolbar with Rich Options -->
-          <div class="inspector-control-deck">
-            <div class="inspector-group">
-              <span style="font-family: var(--font-mono, monospace); font-size: 9px; color: #6e7681; margin-right: 4px;">RENDER:</span>
-              <button id="btn-render-solid" class="inspector-btn active" title="Realistic Full Color 3D Mesh">🔷 SOLID</button>
-              <button id="btn-render-hologram" class="inspector-btn hologram-btn" title="Tactical Glowing X-Ray Wireframe">🌐 X-RAY HOLOGRAM</button>
-              <button id="btn-render-labels" class="inspector-btn" title="Toggle 3D Floating Sensor Component Badges">🏷️ 3D LABELS</button>
-              <button id="btn-toggle-autorotate" class="inspector-btn active" title="Toggle Slow Turntable Auto-Rotation">🔄 AUTO-ROTATE</button>
-            </div>
-
-            <div style="width: 1px; height: 16px; background: rgba(255, 255, 255, 0.15);"></div>
-
-            <div class="inspector-group">
-              <span style="font-family: var(--font-mono, monospace); font-size: 9px; color: #6e7681; margin-right: 4px;">VIEW:</span>
-              <button class="inspector-btn view-preset-btn active" data-cam="iso" title="Isometric Perspective">📐 ISO</button>
-              <button class="inspector-btn view-preset-btn" data-cam="front" title="Front Sensor Array View">🎯 FRONT</button>
-              <button class="inspector-btn view-preset-btn" data-cam="top" title="Top-Down Deck View">🔝 TOP</button>
-              <button class="inspector-btn view-preset-btn" data-cam="turret" title="Turret Gimbal Close-Up">🔭 TURRET</button>
-            </div>
-
-            <div style="width: 1px; height: 16px; background: rgba(255, 255, 255, 0.15);"></div>
-
-            <div class="inspector-group">
-              <select id="select-sensor-hotspot" class="inspector-select" title="Spotlight specific sensor component on the 3D robot">
-                <option value="">🎯 SPOTLIGHT SENSOR...</option>
-                <option value="front_sonar">1. Front HC-SR04 (0° Obstacle & Standoff)</option>
-                <option value="left_sonar">2. Left HC-SR04 (+45° Flank Clearance)</option>
-                <option value="right_sonar">3. Right HC-SR04 (-45° Flank Clearance)</option>
-                <option value="imu">4. MPU-6050 6-Axis IMU (Center of Mass)</option>
-                <option value="flame_ir">5. LM393 Optical IR Flame Sensor (Turret)</option>
-                <option value="camera">6. Vision AI Optical Camera (Gimbal)</option>
-                <option value="turret">7. MG90S Pitch Tilt Servo (45°-135°)</option>
-                <option value="solenoid">8. Extinguisher Canister & MG996R</option>
-                <option value="motors">9. TB6612FNG Dual H-Bridge & 4WD</option>
-                <option value="compute">10. Raspberry Pi 3B & ESP32 Dual Core</option>
-              </select>
-            </div>
+      <!-- CARD 1: LIVE OPTICAL VISION & TARGET TRACKING -->
+      <section class="pro-card">
+        <div class="pro-card-header">
+          <div>
+            <div class="pro-card-title">👁️ LIVE OPTICAL VISION & TARGET LOCK</div>
+            <div class="pro-card-subtitle">Real-time USB Camera Stream & Local Neural Flame Tracking</div>
           </div>
-
-          <!-- Showcase caption for the centered CAD model -->
-          <div class="robot-showcase-caption">
-            <span class="showcase-pulse-dot"></span>
-            CAD SHOWCASE <span class="caption-divider">/</span> ROBOT.GLB
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <span id="dash-cam-fps" class="status-pill-outline pill-green-outline" style="font-size: 11px;">10.0 FPS</span>
+            <span id="dash-cam-model" class="status-pill-outline pill-green-outline" style="font-size: 11px;">HSV_Fallback</span>
+            <button id="btn-camera-stream-toggle" class="btn-hud" style="padding: 4px 10px;">
+              <span id="btn-cam-stream-toggle-txt">📹 Stream: ON</span>
+            </button>
           </div>
-
-          <!-- Static Robot Three.js Canvas -->
-          <canvas id="dashboard-robot-canvas"></canvas>
         </div>
 
-        <!-- B. LEFT COLUMN: REAL HARDWARE HEALTH & TRI-SONIC PERCEPTION -->
-        <main class="cockpit-main-layout">
-          <div class="cockpit-left-col">
-
-            <!-- Card 1: Subsystem Health & Diagnostics -->
-            <div class="glass-panel cockpit-interactive" id="card-subsystem-health">
-              <div class="card-sec-title">ROBOT SUBSYSTEM HEALTH</div>
-              <div class="card-sec-sub">SAGIP-X DIAGNOSTICS & HARDWARE INTERLOCK</div>
-
-              <div class="readiness-meter-wrap">
-                <div class="readiness-header-row">
-                  <span>SYSTEM READINESS</span>
-                  <span id="hud-readiness-score" class="readiness-score-val">95%</span>
-                </div>
-                <div class="segmented-bar-deck" id="segmented-readiness-meter">
-                  <div class="bar-deck-seg lit-green"></div>
-                  <div class="bar-deck-seg lit-green"></div>
-                  <div class="bar-deck-seg lit-green"></div>
-                  <div class="bar-deck-seg lit-green"></div>
-                  <div class="bar-deck-seg lit-green"></div>
-                  <div class="bar-deck-seg lit-green"></div>
-                  <div class="bar-deck-seg lit-green"></div>
-                  <div class="bar-deck-seg lit-green"></div>
-                  <div class="bar-deck-seg lit-green"></div>
-                  <div class="bar-deck-seg"></div>
-                </div>
-              </div>
-
-              <div class="status-checklist">
-                <div class="checklist-row" id="item-chk-imu">
-                  <span class="checklist-label"><span id="chk-imu-dot" class="status-dot-sm"></span> MPU-6050 6-AXIS IMU (I2C 0x68)</span>
-                  <span id="chk-imu-status" class="checklist-badge txt-nominal">ONLINE</span>
-                </div>
-                <div class="checklist-row" id="item-chk-sonar">
-                  <span class="checklist-label"><span id="chk-sonar-dot" class="status-dot-sm"></span> HC-SR04 TRI-SONIC ARRAY (3x)</span>
-                  <span id="chk-sonar-status" class="checklist-badge txt-nominal">ACTIVE PING</span>
-                </div>
-                <div class="checklist-row" id="item-chk-flame">
-                  <span class="checklist-label"><span id="chk-flame-dot" class="status-dot-sm"></span> LM393 OPTICAL IR FLAME SENSOR</span>
-                  <span id="chk-flame-status" class="checklist-badge txt-nominal">ARMED</span>
-                </div>
-                <div class="checklist-row" id="item-chk-motor">
-                  <span class="checklist-label"><span id="chk-motor-dot" class="status-dot-sm"></span> TB6612FNG MOTOR DRIVER</span>
-                  <span id="chk-motor-status" class="checklist-badge txt-nominal">STBY HIGH</span>
-                </div>
-                <div class="checklist-row" id="item-chk-turret">
-                  <span class="checklist-label"><span id="chk-turret-dot" class="status-dot-sm"></span> MG90S TILT GIMBAL (50Hz)</span>
-                  <span id="chk-turret-status" class="checklist-badge txt-nominal">90° LEVEL</span>
-                </div>
-                <div class="checklist-row" id="item-chk-extinguisher">
-                  <span class="checklist-label"><span id="chk-extinguisher-dot" class="status-dot-sm"></span> MG996R SUPPRESSION ACTUATOR</span>
-                  <span id="chk-extinguisher-status" class="checklist-badge txt-nominal">STANDBY</span>
-                </div>
-                <div class="checklist-row" id="item-chk-pi">
-                  <span class="checklist-label"><span id="chk-pi-dot" class="status-dot-sm"></span> RASPBERRY PI 3B VISION LINK</span>
-                  <span id="chk-pi-status" class="checklist-badge txt-nominal">CONNECTED</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Card 2: HC-SR04 Tri-Sonic Perception Gauges -->
-            <div class="glass-panel cockpit-interactive" id="card-sonar-perception">
-              <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                <div class="card-sec-title">📡 HC-SR04 TRI-SONIC PERCEPTION</div>
-                <span class="readiness-score-val" style="color: #00ff88; font-size: 13px;">RANGE: 0 - 300 cm</span>
-              </div>
-              <div class="card-sec-sub">ULTRASONIC ECHO DELAYS & SPRAY STANDOFF</div>
-
-              <div class="sonar-gauges-container">
-                <!-- Front Sensor -->
-                <div class="sonar-gauge-row" id="row-sonar-front">
-                  <div class="sonar-gauge-header">
-                    <span style="color: #00f0ff; font-weight: 700;">FRONT (0°) - OBSTACLE & SPRAY STANDOFF</span>
-                    <span><b id="sonar-val-cm-front" style="color: #00ff88; font-size: 13px;">125.4</b> cm (<span id="sonar-val-in-front">49.4</span> in)</span>
-                  </div>
-                  <div class="sonar-gauge-track">
-                    <div class="sonar-standoff-line" title="30cm Fire Suppression Target Standoff"></div>
-                    <div id="sonar-gauge-front" class="sonar-gauge-fill" style="width: 42%;"></div>
-                  </div>
-                </div>
-
-                <!-- Left Sensor -->
-                <div class="sonar-gauge-row" id="row-sonar-left">
-                  <div class="sonar-gauge-header">
-                    <span style="color: #e6edf3; font-weight: 700;">LEFT (+45°) - FLANK CLEARANCE</span>
-                    <span><b id="sonar-val-cm-left" style="color: #00ff88; font-size: 13px;">80.2</b> cm (<span id="sonar-val-in-left">31.6</span> in)</span>
-                  </div>
-                  <div class="sonar-gauge-track">
-                    <div id="sonar-gauge-left" class="sonar-gauge-fill" style="width: 27%;"></div>
-                  </div>
-                </div>
-
-                <!-- Right Sensor -->
-                <div class="sonar-gauge-row" id="row-sonar-right">
-                  <div class="sonar-gauge-header">
-                    <span style="color: #e6edf3; font-weight: 700;">RIGHT (-45°) - FLANK CLEARANCE</span>
-                    <span><b id="sonar-val-cm-right" style="color: #00ff88; font-size: 13px;">210.0</b> cm (<span id="sonar-val-in-right">82.7</span> in)</span>
-                  </div>
-                  <div class="sonar-gauge-track">
-                    <div id="sonar-gauge-right" class="sonar-gauge-fill" style="width: 70%;"></div>
-                  </div>
-                </div>
-              </div>
-
-              <div style="display: flex; justify-content: space-between; margin-top: 8px; font-family: var(--font-mono, monospace); font-size: 10px; color: #8b949e;">
-                <span>RED &lt;30cm (DANGER)</span>
-                <span>YELLOW 30-60cm</span>
-                <span>GREEN &gt;60cm (CLEAR)</span>
-              </div>
-            </div>
-
+        <!-- Video Frame Viewport -->
+        <div class="pro-camera-viewport">
+          <img id="dashboard-cam-mjpeg" class="pro-camera-img" src="/video_feed" alt="Live Camera Stream" crossorigin="anonymous" />
+          <canvas id="dashboard-cam-canvas" class="pro-camera-canvas" width="640" height="360"></canvas>
+          
+          <div id="dash-cam-offline-banner" style="display: none; position: absolute; inset: 0; background: rgba(6,10,18,0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;">
+            <span style="font-size: 18px; color: var(--accent-red); font-weight: 700;">⚠️ CAMERA FEED OFFLINE</span>
+            <span style="font-size: 12px; color: #94a8bf;">Verify Pi bridge service is active at http://192.168.1.12:5000/</span>
           </div>
 
-          <!-- C. RIGHT COLUMN: MPU-6050 6-AXIS IMU & COMPUTE TELEMETRY -->
-          <div class="cockpit-right-col">
-
-            <!-- Card 3: MPU-6050 6-Axis Inertial Telemetry -->
-            <div class="glass-panel cockpit-interactive" id="card-imu-telemetry">
-              <div class="card-sec-title">🧭 MPU-6050 6-AXIS INERTIAL TELEMETRY</div>
-              <div class="card-sec-sub">ACCELEROMETER, GYROSCOPE & COMPASS HEADING</div>
-
-              <!-- Linear Acceleration Grid -->
-              <div style="font-family: var(--font-mono, monospace); font-size: 10px; color: #8b949e; margin-top: 4px;">LINEAR ACCELERATION (±2g):</div>
-              <div class="imu-matrix-grid">
-                <div class="imu-axis-card">
-                  <span class="imu-axis-title">AX (X-AXIS)</span>
-                  <span id="imu-val-ax" class="imu-axis-val">+0.01 g</span>
-                </div>
-                <div class="imu-axis-card">
-                  <span class="imu-axis-title">AY (Y-AXIS)</span>
-                  <span id="imu-val-ay" class="imu-axis-val">-0.02 g</span>
-                </div>
-                <div class="imu-axis-card">
-                  <span class="imu-axis-title">AZ (GRAVITY)</span>
-                  <span id="imu-val-az" class="imu-axis-val">+0.98 g</span>
-                </div>
-              </div>
-
-              <!-- Angular Velocity Grid -->
-              <div style="font-family: var(--font-mono, monospace); font-size: 10px; color: #8b949e; margin-top: 4px;">ANGULAR VELOCITY (±500°/s):</div>
-              <div class="imu-matrix-grid">
-                <div class="imu-axis-card">
-                  <span class="imu-axis-title">GX (ROLL RATE)</span>
-                  <span id="imu-val-gx" class="imu-axis-val" style="color: #00ff88;">+0.1 °/s</span>
-                </div>
-                <div class="imu-axis-card">
-                  <span class="imu-axis-title">GY (PITCH RATE)</span>
-                  <span id="imu-val-gy" class="imu-axis-val" style="color: #00ff88;">-0.3 °/s</span>
-                </div>
-                <div class="imu-axis-card">
-                  <span class="imu-axis-title">GZ (YAW RATE)</span>
-                  <span id="imu-val-gz" class="imu-axis-val" style="color: #00ff88;">0.0 °/s</span>
-                </div>
-              </div>
-
-              <!-- Attitude & Tactical Compass Split -->
-              <div class="env-metrics-split" style="margin-top: 6px;">
-                <div class="env-specs-list">
-                  <div class="env-spec-row">
-                    <span class="env-spec-label">PITCH ANGLE:</span>
-                    <span id="imu-val-pitch" class="env-spec-val">-0.6°</span>
-                  </div>
-                  <div class="env-spec-row">
-                    <span class="env-spec-label">ROLL ANGLE:</span>
-                    <span id="imu-val-roll" class="env-spec-val">+1.2°</span>
-                  </div>
-                  <div class="env-spec-row">
-                    <span class="env-spec-label">DIE TEMP:</span>
-                    <span id="imu-val-temp" class="env-spec-val" style="color: #ffb800;">28.4 °C</span>
-                  </div>
-                  <div class="env-spec-row">
-                    <span class="env-spec-label">CALIBRATION:</span>
-                    <span id="imu-cal-val" class="status-pill-outline pill-green-outline" style="padding: 1px 6px; font-size: 9px;">ACTIVE</span>
-                  </div>
-                </div>
-
-                <!-- Circular Compass Rose Dial -->
-                <div class="env-compass-wrap" title="Live Integrated MPU-6050 Heading Compass">
-                  <div class="env-compass-ticks"></div>
-                  <div id="dash-compass-needle" class="env-compass-needle"></div>
-                  <div class="env-compass-center"></div>
-                </div>
-              </div>
-
-              <div style="display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; margin-top: 2px;">
-                <span style="font-size: 10px; color: #8b949e; font-family: var(--font-mono, monospace);">YAW HEADING:</span>
-                <span id="dash-compass-heading" style="font-family: var(--font-mono, monospace); font-weight: 800; font-size: 14px; color: #00ff88;">045</span>°
-                <span id="dash-compass-cardinal" style="font-size: 10px; font-weight: 700; color: #ea580c; font-family: var(--font-mono, monospace);">[NE]</span>
-              </div>
-            </div>
-
-            <!-- Card 4: Communications & Compute Telemetry -->
-            <div class="glass-panel cockpit-interactive" id="card-compute-telemetry">
-              <div class="card-sec-title">💻 COMPUTE & TELEMETRY LINK</div>
-              <div class="card-sec-sub">WI-FI BRIDGE (TCP 8888) & PI 3B HARDWARE</div>
-
-              <div class="bandwidth-graph-box">
-                <canvas id="bandwidth-canvas" class="bandwidth-canvas" width="304" height="65"></canvas>
-              </div>
-
-              <div class="bandwidth-stats-row">
-                <span>PKT RATE: <b id="link-pkt-rate" style="color:#00ff88;">10.2 Hz</b></span>
-                <span>LATENCY: <b id="link-latency-val">12 ms</b></span>
-                <span>LOST: <b id="link-loss-val" style="color:#00ff88;">0%</b></span>
-              </div>
-
-              <div class="link-security-grid" style="margin-top: 6px;">
-                <div class="link-security-tile">
-                  <span class="security-tile-label">PI 3B CPU</span>
-                  <span id="pi-cpu-val" class="security-tile-val val-green">18.4%</span>
-                </div>
-                <div class="link-security-tile">
-                  <span class="security-tile-label">PI CORE TEMP</span>
-                  <span id="pi-temp-val" class="security-tile-val">48.2°C</span>
-                </div>
-                <div class="link-security-tile">
-                  <span class="security-tile-label">PI RAM USED</span>
-                  <span id="pi-ram-val" class="security-tile-val">210 MB</span>
-                </div>
-              </div>
-            </div>
-
+          <div id="dash-cam-paused-banner" style="display: none; position: absolute; inset: 0; background: rgba(6,10,18,0.8); display: flex; align-items: center; justify-content: center;">
+            <span style="font-size: 14px; color: var(--accent-yellow); font-weight: 700;">⏸️ STREAM PAUSED (BANDWIDTH SAVING)</span>
           </div>
-        </main>
+        </div>
 
-        <!-- D. BOTTOM FLOATING DOCK: 6 EXPANDED USEFUL HARDWARE CARDS -->
-        <footer class="cockpit-bottom-dock">
+        <!-- Live Vision AI Target Metadata -->
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; font-family: var(--font-mono, monospace); font-size: 11px;">
+          <div style="background: rgba(148,184,224,0.06); padding: 8px 10px; border-radius: 6px;">
+            <div style="color: #94a8bf; font-size: 10px;">DETECTION STATE</div>
+            <div id="vision-cam-source-badge" style="font-weight: 700; color: #34d399; margin-top: 2px;">CLEAR (NO_FIRE)</div>
+          </div>
+          <div style="background: rgba(148,184,224,0.06); padding: 8px 10px; border-radius: 6px;">
+            <div style="color: #94a8bf; font-size: 10px;">FLAME CONFIDENCE</div>
+            <div id="kpi-fire-conf" style="font-weight: 700; color: #00f0ff; margin-top: 2px;">0.0%</div>
+          </div>
+          <div style="background: rgba(148,184,224,0.06); padding: 8px 10px; border-radius: 6px;">
+            <div style="color: #94a8bf; font-size: 10px;">TARGET NORM (X, Y)</div>
+            <div id="vision-coords" style="font-weight: 700; color: #eaf2fb; margin-top: 2px;">CENTER (0.50, 0.50)</div>
+          </div>
+          <div style="background: rgba(148,184,224,0.06); padding: 8px 10px; border-radius: 6px;">
+            <div style="color: #94a8bf; font-size: 10px;">TRIGGER THREAT</div>
+            <div id="kpi-fire-threat" style="font-weight: 700; color: #34d399; margin-top: 2px;">STANDBY</div>
+          </div>
+        </div>
+      </section>
 
-          <!-- Card 1: 3S LiPo Power Module & Cell Balancer -->
-          <div class="glass-panel cockpit-interactive battery-module-card" id="card-lipo-module">
-            <div style="min-width: 140px;">
-              <div style="display: flex; align-items: baseline; gap: 6px;">
-                <div id="dash-battery-pct" class="battery-level-huge">81 %</div>
-                <div id="dash-battery-volt" style="font-family: var(--font-mono, monospace); font-weight: 800; font-size: 15px; color: #00ff88;">12.20 V</div>
+      <!-- CARD 2: HC-SR04 TRI-SONIC PERCEPTION & ACTUATOR READINGS -->
+      <section class="pro-card">
+        <div class="pro-card-header">
+          <div>
+            <div class="pro-card-title">📡 HC-SR04 TRI-SONIC & ACTUATOR TELEMETRY</div>
+            <div class="pro-card-subtitle">Real-Time Distance Echo Delays, Servo Angles & Motor PWM</div>
+          </div>
+          <span class="readiness-score-val" style="color: #00ff88; font-size: 12px; font-family: var(--font-mono, monospace);">RANGE: 2 - 300 cm</span>
+        </div>
+
+        <!-- Ultrasonic Sensors Rows -->
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <!-- Front Sensor -->
+          <div style="background: rgba(148,184,224,0.05); padding: 12px; border-radius: 8px; border: 1px solid rgba(148,184,224,0.1);">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+              <span style="font-weight: 700; color: #00f0ff; font-family: var(--font-mono, monospace); font-size: 12px;">
+                🎯 FRONT SONAR (0°) — STANDOFF & FIRE TARGET
+              </span>
+              <span>
+                <b id="sonar-val-cm-front" class="sonar-big-metric">125.4</b> <span style="font-size: 13px; color: #94a8bf;">cm</span>
+                <span style="font-size: 11px; color: #64748b;">(<span id="sonar-val-in-front">49.4</span> in)</span>
+              </span>
+            </div>
+            <div class="sonar-gauge-track" style="height: 10px; background: rgba(0,0,0,0.5); border-radius: 5px; position: relative;">
+              <div class="sonar-standoff-line" style="position: absolute; left: 10%; top: 0; bottom: 0; width: 2px; background: #fb7185; z-index: 2;" title="30cm Fire Suppression Target Standoff"></div>
+              <div id="sonar-gauge-front" class="sonar-gauge-fill" style="width: 42%; height: 100%; border-radius: 5px; background: #00ff88;"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-top: 4px; font-size: 10px; color: #64748b; font-family: var(--font-mono, monospace);">
+              <span style="color: #fb7185;">0 cm</span>
+              <span style="color: #fbbf24;">Target: 30 cm</span>
+              <span>300 cm</span>
+            </div>
+          </div>
+
+          <!-- Flank Sensors (Left & Right Split) -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div style="background: rgba(148,184,224,0.05); padding: 10px; border-radius: 8px; border: 1px solid rgba(148,184,224,0.1);">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 6px; font-family: var(--font-mono, monospace);">
+                <span style="font-weight: 700; color: #eaf2fb; font-size: 11px;">LEFT SONAR (+45°)</span>
+                <span><b id="sonar-val-cm-left" style="color: #00ff88; font-size: 14px;">80.2</b> cm</span>
               </div>
-              <div class="card-sec-sub" style="margin-bottom: 4px;">3S LiPo BATTERY PACK (2200 mAh)</div>
-
-              <div class="lipo-cells-deck">
-                <div class="lipo-cell-box">
-                  <span class="lipo-cell-label">CELL 1</span>
-                  <span id="cell-volt-1" class="lipo-cell-val">4.07 V</span>
-                  <div class="lipo-cell-bar"><div id="cell-bar-1" class="lipo-cell-fill" style="width: 82%;"></div></div>
-                </div>
-                <div class="lipo-cell-box">
-                  <span class="lipo-cell-label">CELL 2</span>
-                  <span id="cell-volt-2" class="lipo-cell-val">4.06 V</span>
-                  <div class="lipo-cell-bar"><div id="cell-bar-2" class="lipo-cell-fill" style="width: 81%;"></div></div>
-                </div>
-                <div class="lipo-cell-box">
-                  <span class="lipo-cell-label">CELL 3</span>
-                  <span id="cell-volt-3" class="lipo-cell-val">4.05 V</span>
-                  <div class="lipo-cell-bar"><div id="cell-bar-3" class="lipo-cell-fill" style="width: 80%;"></div></div>
-                </div>
+              <div class="sonar-gauge-track" style="height: 8px; background: rgba(0,0,0,0.5); border-radius: 4px;">
+                <div id="sonar-gauge-left" class="sonar-gauge-fill" style="width: 27%; height: 100%; border-radius: 4px; background: #00ff88;"></div>
               </div>
             </div>
 
-            <!-- Endurance & Power Stats -->
-            <div class="battery-endurance-sub" style="margin-left: 6px;">
-              <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                <span style="font-size: 9px; color: #8b949e; font-family: var(--font-mono, monospace);">ENDURANCE:</span>
-                <span id="battery-endurance-val" class="endurance-time-huge" style="font-size: 14px;">1h 42m</span>
+            <div style="background: rgba(148,184,224,0.05); padding: 10px; border-radius: 8px; border: 1px solid rgba(148,184,224,0.1);">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 6px; font-family: var(--font-mono, monospace);">
+                <span style="font-weight: 700; color: #eaf2fb; font-size: 11px;">RIGHT SONAR (-45°)</span>
+                <span><b id="sonar-val-cm-right" style="color: #00ff88; font-size: 14px;">210.0</b> cm</span>
               </div>
-              <canvas id="battery-sparkline-canvas" width="100" height="14" style="display:block; margin: 2px 0;"></canvas>
-              <div style="display: flex; justify-content: space-between; font-size: 9px; font-family: var(--font-mono, monospace);">
-                <span>LOAD:</span> <b id="dash-battery-amp" style="color:#00f0ff;">1.25 A</b>
-              </div>
-              <div style="display: flex; justify-content: space-between; font-size: 9px; font-family: var(--font-mono, monospace);">
-                <span>POWER:</span> <b id="dash-battery-watt" style="color:#00ff88;">15.2 W</b>
-              </div>
-              <div style="display: flex; justify-content: space-between; font-size: 9px; font-family: var(--font-mono, monospace);">
-                <span>HEALTH:</span> <b style="color:#00ff88;">98% NOMINAL</b>
+              <div class="sonar-gauge-track" style="height: 8px; background: rgba(0,0,0,0.5); border-radius: 4px;">
+                <div id="sonar-gauge-right" class="sonar-gauge-fill" style="width: 70%; height: 100%; border-radius: 4px; background: #00ff88;"></div>
               </div>
             </div>
           </div>
 
-          <!-- Card 2: TB6612FNG 4WD Locomotion Matrix -->
-          <div class="glass-panel cockpit-interactive motor-overview-card" id="card-motor-matrix">
-            <div style="display: flex; justify-content: space-between; align-items: baseline;">
-              <div class="card-sec-title">⚙️ 4WD DRIVE</div>
-              <b id="dash-motor-dir" style="font-family: var(--font-mono, monospace); font-size: 9px; color: #00ff88;">FORWARD</b>
+          <!-- Actuators & Flame Sensor Real Hardware States -->
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; font-family: var(--font-mono, monospace); font-size: 11px;">
+            <div style="background: rgba(148,184,224,0.06); padding: 8px 10px; border-radius: 6px;">
+              <div style="color: #94a8bf; font-size: 10px;">LM393 FLAME PIN</div>
+              <div id="chk-flame-status" class="badge-clear" style="margin-top: 4px; display: inline-block;">ARMED</div>
             </div>
-            <div class="card-sec-sub">TB6612 DUAL H-BRIDGE</div>
-
-            <div class="motor-twin-wheels">
-              <div class="wheel-drive-disc" title="Left Motor Pair"><div class="wheel-drive-center"></div></div>
-              <div class="wheel-drive-disc" title="Right Motor Pair"><div class="wheel-drive-center"></div></div>
+            <div style="background: rgba(148,184,224,0.06); padding: 8px 10px; border-radius: 6px;">
+              <div style="color: #94a8bf; font-size: 10px;">MG90S TILT GIMBAL</div>
+              <div id="chk-turret-status" style="font-weight: 700; color: #38bdf8; margin-top: 4px;">90° (LEVEL)</div>
             </div>
+            <div style="background: rgba(148,184,224,0.06); padding: 8px 10px; border-radius: 6px;">
+              <div style="color: #94a8bf; font-size: 10px;">MG996R TRIGGER</div>
+              <div id="chk-extinguisher-status" style="font-weight: 700; color: #34d399; margin-top: 4px;">STANDBY (0°)</div>
+            </div>
+            <div style="background: rgba(148,184,224,0.06); padding: 8px 10px; border-radius: 6px;">
+              <div style="color: #94a8bf; font-size: 10px;">TB6612FNG MOTOR PWM</div>
+              <div id="hud-pwm-txt" style="font-weight: 700; color: #eaf2fb; margin-top: 4px;">L: 0 | R: 0</div>
+            </div>
+          </div>
+        </div>
+      </section>
 
+    </div>
+
+    <!-- ROW 2: MPU-6050 INERTIAL ATTITUDE & BENCH COMMAND DECK -->
+    <div class="pro-grid-mid">
+
+      <!-- CARD 3: MPU-6050 6-AXIS IMU & SYSTEM DIAGNOSTICS -->
+      <section class="pro-card">
+        <div class="pro-card-header">
+          <div>
+            <div class="pro-card-title">🧭 MPU-6050 6-AXIS INERTIAL TELEMETRY</div>
+            <div class="pro-card-subtitle">Chassis Pitch, Roll, Gyro Yaw Rate & Hardware Diagnostics</div>
+          </div>
+          <span id="imu-cal-val" class="status-pill-outline pill-green-outline" style="font-size: 11px;">CALIBRATED</span>
+        </div>
+
+        <!-- Linear Acceleration & Angular Velocity Grids -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-family: var(--font-mono, monospace);">
+          <!-- Accel -->
+          <div style="background: rgba(148,184,224,0.05); padding: 10px; border-radius: 8px;">
+            <div style="color: #94a8bf; font-size: 10px; margin-bottom: 6px;">LINEAR ACCEL (±2g):</div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px;">
+              <span>AX: <b id="imu-val-ax" style="color: #00f0ff;">+0.01 g</b></span>
+              <span>AY: <b id="imu-val-ay" style="color: #00f0ff;">-0.02 g</b></span>
+              <span>AZ: <b id="imu-val-az" style="color: #00f0ff;">+0.98 g</b></span>
+            </div>
+          </div>
+
+          <!-- Gyro -->
+          <div style="background: rgba(148,184,224,0.05); padding: 10px; border-radius: 8px;">
+            <div style="color: #94a8bf; font-size: 10px; margin-bottom: 6px;">ANGULAR VELOCITY (±500°/s):</div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px;">
+              <span>GX: <b id="imu-val-gx" style="color: #34d399;">+0.1 °/s</b></span>
+              <span>GY: <b id="imu-val-gy" style="color: #34d399;">-0.3 °/s</b></span>
+              <span>GZ: <b id="imu-val-gz" style="color: #34d399;">0.0 °/s</b></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Attitude & Compass Heading -->
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; font-family: var(--font-mono, monospace); font-size: 11px;">
+          <div style="background: rgba(148,184,224,0.06); padding: 8px 10px; border-radius: 6px;">
+            <div style="color: #94a8bf; font-size: 10px;">CHASSIS PITCH</div>
+            <div id="imu-val-pitch" style="font-weight: 700; color: #eaf2fb; margin-top: 2px;">-0.6°</div>
+          </div>
+          <div style="background: rgba(148,184,224,0.06); padding: 8px 10px; border-radius: 6px;">
+            <div style="color: #94a8bf; font-size: 10px;">CHASSIS ROLL</div>
+            <div id="imu-val-roll" style="font-weight: 700; color: #eaf2fb; margin-top: 2px;">+1.2°</div>
+          </div>
+          <div style="background: rgba(148,184,224,0.06); padding: 8px 10px; border-radius: 6px;">
+            <div style="color: #94a8bf; font-size: 10px;">YAW HEADING</div>
+            <div style="font-weight: 700; color: #00ff88; margin-top: 2px;">
+              <span id="dash-compass-heading">045</span>° <span id="dash-compass-cardinal" style="color: #ea580c;">[NE]</span>
+            </div>
+          </div>
+          <div style="background: rgba(148,184,224,0.06); padding: 8px 10px; border-radius: 6px;">
+            <div style="color: #94a8bf; font-size: 10px;">IMU DIE TEMP</div>
+            <div id="imu-val-temp" style="font-weight: 700; color: #fbbf24; margin-top: 2px;">28.4 °C</div>
+          </div>
+        </div>
+
+        <!-- Pi 3B Hardware Health Metrics -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; font-family: var(--font-mono, monospace); font-size: 11px; margin-top: 4px;">
+          <div style="background: rgba(148,184,224,0.04); padding: 6px 10px; border-radius: 6px;">
+            <span style="color: #94a8bf;">Pi 3B CPU:</span> <b id="pi-stat-cpu" style="color: #38bdf8;">14.2%</b>
+          </div>
+          <div style="background: rgba(148,184,224,0.04); padding: 6px 10px; border-radius: 6px;">
+            <span style="color: #94a8bf;">SoC Temp:</span> <b id="pi-stat-temp" style="color: #fbbf24;">48.2°C</b>
+          </div>
+          <div style="background: rgba(148,184,224,0.04); padding: 6px 10px; border-radius: 6px;">
+            <span style="color: #94a8bf;">Memory:</span> <b id="pi-stat-ram" style="color: #34d399;">312MB / 924MB</b>
+          </div>
+        </div>
+      </section>
+
+      <!-- CARD 4: HARDWARE DIRECT BENCH CONTROL DECK -->
+      <section class="pro-card">
+        <div class="pro-card-header">
+          <div>
+            <div class="pro-card-title">🛠️ DIRECT HARDWARE BENCH COMMANDS</div>
+            <div class="pro-card-subtitle">Instant UART Command Dispatch & Teleop Verification</div>
+          </div>
+          <span style="font-family: var(--font-mono, monospace); font-size: 11px; color: #fbbf24;">KEYBOARD ENABLED</span>
+        </div>
+
+        <!-- 12 Direct Bench Buttons -->
+        <div class="pro-bench-grid">
+          <button class="bench-btn success" data-cmd="start">▶ Start Patrol</button>
+          <button class="bench-btn warning" data-cmd="pause">⏸ Standby IDLE</button>
+          <button class="bench-btn info" data-cmd="handshake">🤝 Pi Handshake</button>
+          <button class="bench-btn danger" data-cmd="x">🛑 Motor E-Stop (X)</button>
+
+          <button class="bench-btn" data-cmd="w">⬆ Forward (W)</button>
+          <button class="bench-btn" data-cmd="s">⬇ Reverse (S)</button>
+          <button class="bench-btn" data-cmd="a">⬅ Pivot Left (A)</button>
+          <button class="bench-btn" data-cmd="d">➡ Pivot Right (D)</button>
+
+          <button class="bench-btn warning" data-cmd="f">💧 Solenoid Burst (F)</button>
+          <button class="bench-btn" data-cmd="sweep">🔄 Turret Sweep</button>
+          <button class="bench-btn" data-cmd="h">⏹ Tilt Level (90° H)</button>
+          <button class="bench-btn" data-cmd="t">📡 Toggle Telemetry</button>
+        </div>
+
+        <!-- 7-Item Diagnostic Checklist Status -->
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; font-family: var(--font-mono, monospace); font-size: 10px;">
+          <div style="background: rgba(148,184,224,0.04); padding: 6px 8px; border-radius: 4px;">
+            <span id="chk-imu-dot" class="status-dot-sm"></span> MPU-6050: <b id="chk-imu-status" style="color: #34d399;">ONLINE</b>
+          </div>
+          <div style="background: rgba(148,184,224,0.04); padding: 6px 8px; border-radius: 4px;">
+            <span id="chk-sonar-dot" class="status-dot-sm"></span> SONAR: <b id="chk-sonar-status" style="color: #34d399;">PINGING</b>
+          </div>
+          <div style="background: rgba(148,184,224,0.04); padding: 6px 8px; border-radius: 4px;">
+            <span id="chk-motor-dot" class="status-dot-sm"></span> MOTORS: <b id="chk-motor-status" style="color: #34d399;">STBY HIGH</b>
+          </div>
+          <div style="background: rgba(148,184,224,0.04); padding: 6px 8px; border-radius: 4px;">
+            <span id="chk-pi-dot" class="status-dot-sm"></span> PI BRIDGE: <b id="chk-pi-status" style="color: #34d399;">CONNECTED</b>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ROW 3: SENSOR & ACTUATOR CALIBRATION DECK (PERSISTENT NVS FLASH) -->
+    <section class="pro-card" style="margin-top: 16px;">
+      <div class="pro-card-header">
+        <div>
+          <div class="pro-card-title">🎯 SENSOR & ACTUATOR CALIBRATION (PERSISTENT NVS FLASH)</div>
+          <div class="pro-card-subtitle">Zero IMU Drift, Fine-Tune Ultrasonic Offsets & Save Directly to Firmware NVS</div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <span id="cal-status-badge" class="status-pill-outline pill-green-outline" style="font-size: 11px;">NVS LOADED</span>
+          <button id="btn-cal-refresh" class="btn-hud" style="padding: 4px 10px; font-size: 11px;">📥 Read From Flash</button>
+          <button id="btn-cal-reset" class="btn-hud btn-hud-danger" style="padding: 4px 10px; font-size: 11px;">🔄 Reset Defaults</button>
+          <button id="btn-cal-save" class="btn-hud btn-hud-primary" style="padding: 4px 12px; font-size: 11px; font-weight: bold;">💾 Save to Flash</button>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; font-family: var(--font-mono, monospace); font-size: 11px;">
+        
+        <!-- 1. IMU Zeroing & Attitude Leveling -->
+        <div style="background: rgba(148,184,224,0.05); padding: 12px; border-radius: 8px; border: 1px solid rgba(148,184,224,0.1);">
+          <div style="font-weight: 700; color: #00f0ff; margin-bottom: 8px;">
+            🧭 MPU-6050 ATTITUDE ZEROING
+          </div>
+          <p style="font-size: 10px; color: #94a8bf; margin: 0 0 10px 0; font-family: var(--font-sans);">
+            Place robot flat & stationary on floor, then click to auto-calculate and store zero offsets.
+          </p>
+          <button id="btn-cal-imu" class="bench-btn info" style="width: 100%; padding: 8px; font-weight: bold; margin-bottom: 8px;">
+            🎯 Auto-Zero IMU (Stationary)
+          </button>
+          <div style="font-size: 10px; color: #94a8bf; line-height: 1.6;">
+            <div>Offsets: Gx=<span id="cal-val-gx" style="color: #34d399;">0.0</span>, Gy=<span id="cal-val-gy" style="color: #34d399;">0.0</span>, Gz=<span id="cal-val-gz" style="color: #34d399;">0.0</span></div>
+            <div>Level: Pitch=<span id="cal-val-pitch" style="color: #38bdf8;">0.0</span>°, Roll=<span id="cal-val-roll" style="color: #38bdf8;">0.0</span>°</div>
+          </div>
+        </div>
+
+        <!-- 2. Ultrasonic Offsets & Obstacle Thresholds -->
+        <div style="background: rgba(148,184,224,0.05); padding: 12px; border-radius: 8px; border: 1px solid rgba(148,184,224,0.1);">
+          <div style="font-weight: 700; color: #00ff88; margin-bottom: 8px;">
+            📡 HC-SR04 DISTANCE TRIMS (cm)
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
             <div>
-              <div style="display: flex; justify-content: space-between; font-family: var(--font-mono, monospace); font-size: 10px;">
-                <span style="color:#8b949e;">SPEED:</span> <b id="dash-motor-rpm" style="color:#00ff88;">140 RPM</b>
-              </div>
-              <div style="display: flex; justify-content: space-between; font-family: var(--font-mono, monospace); font-size: 10px;">
-                <span style="color:#6e7681;">PWM (L/R):</span> <b id="hud-pwm-txt" style="color:var(--accent-cyan);">L:0 | R:0</b>
-              </div>
+              <label style="font-size: 10px; color: #94a8bf;">Front Offset</label>
+              <input id="cal-in-us-front" type="number" step="0.5" value="0.0" style="width: 100%; background: #060a12; color: #00ff88; border: 1px solid rgba(148,184,224,0.2); border-radius: 4px; padding: 4px 6px; font-family: monospace;">
+            </div>
+            <div>
+              <label style="font-size: 10px; color: #94a8bf;">Left Offset</label>
+              <input id="cal-in-us-left" type="number" step="0.5" value="0.0" style="width: 100%; background: #060a12; color: #00ff88; border: 1px solid rgba(148,184,224,0.2); border-radius: 4px; padding: 4px 6px; font-family: monospace;">
+            </div>
+            <div>
+              <label style="font-size: 10px; color: #94a8bf;">Right Offset</label>
+              <input id="cal-in-us-right" type="number" step="0.5" value="0.0" style="width: 100%; background: #060a12; color: #00ff88; border: 1px solid rgba(148,184,224,0.2); border-radius: 4px; padding: 4px 6px; font-family: monospace;">
+            </div>
+            <div>
+              <label style="font-size: 10px; color: #94a8bf;">Front Block (cm)</label>
+              <input id="cal-in-obs-front" type="number" step="1.0" value="25.0" style="width: 100%; background: #060a12; color: #fbbf24; border: 1px solid rgba(148,184,224,0.2); border-radius: 4px; padding: 4px 6px; font-family: monospace;">
             </div>
           </div>
+        </div>
 
-          <!-- Card 3: Suppression Actuator & Turret Gimbal -->
-          <div class="glass-panel cockpit-interactive" id="card-turret-suppression">
-            <div style="display: flex; justify-content: space-between; align-items: baseline;">
-              <div class="card-sec-title">💧 SUPPRESSION</div>
-              <span id="dash-extinguisher-status" class="status-pill-outline pill-green-outline" style="padding: 1px 6px; font-size: 8px;">STANDBY 0°</span>
+        <!-- 3. Actuators, Motors & Flame Sensor Trims -->
+        <div style="background: rgba(148,184,224,0.05); padding: 12px; border-radius: 8px; border: 1px solid rgba(148,184,224,0.1);">
+          <div style="font-weight: 700; color: #fbbf24; margin-bottom: 8px;">
+            ⚙️ ACTUATORS & MOTOR BALANCE
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div>
+              <label style="font-size: 10px; color: #94a8bf;">Tilt Home (°)</label>
+              <input id="cal-in-tilt-home" type="number" step="1" value="90" style="width: 100%; background: #060a12; color: #38bdf8; border: 1px solid rgba(148,184,224,0.2); border-radius: 4px; padding: 4px 6px; font-family: monospace;">
             </div>
-            <div class="card-sec-sub">MG90S TILT & MG996R VALVE</div>
-
-            <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px;">
-              <div style="display: flex; justify-content: space-between; font-family: var(--font-mono, monospace); font-size: 10px;">
-                <span style="color:#8b949e;">TURRET TILT:</span> <b id="dash-turret-pitch" style="color:#00f0ff;">90° (LEVEL)</b>
-              </div>
-              <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; position: relative; overflow: hidden;">
-                <div id="dash-turret-bar" style="position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: #00f0ff; border-radius: 2px;"></div>
-              </div>
-              <div style="display: flex; justify-content: space-between; font-family: var(--font-mono, monospace); font-size: 8px; color:#6e7681;">
-                <span>45° (DOWN)</span>
-                <span>90° LEVEL</span>
-                <span>135° (UP)</span>
-              </div>
-              <div style="display: flex; justify-content: space-between; font-family: var(--font-mono, monospace); font-size: 9px; margin-top: 2px;">
-                <span style="color:#8b949e;">WATCHDOG:</span> <b style="color:#ffb800;">3000 ms MAX</b>
-              </div>
+            <div>
+              <label style="font-size: 10px; color: #94a8bf;">Exting Engage (°)</label>
+              <input id="cal-in-trig-eng" type="number" step="1" value="90" style="width: 100%; background: #060a12; color: #38bdf8; border: 1px solid rgba(148,184,224,0.2); border-radius: 4px; padding: 4px 6px; font-family: monospace;">
+            </div>
+            <div>
+              <label style="font-size: 10px; color: #94a8bf;">Left Motor Trim</label>
+              <input id="cal-in-m-left" type="number" step="0.02" value="1.00" style="width: 100%; background: #060a12; color: #eaf2fb; border: 1px solid rgba(148,184,224,0.2); border-radius: 4px; padding: 4px 6px; font-family: monospace;">
+            </div>
+            <div>
+              <label style="font-size: 10px; color: #94a8bf;">Right Motor Trim</label>
+              <input id="cal-in-m-right" type="number" step="0.02" value="1.00" style="width: 100%; background: #060a12; color: #eaf2fb; border: 1px solid rgba(148,184,224,0.2); border-radius: 4px; padding: 4px 6px; font-family: monospace;">
             </div>
           </div>
+        </div>
 
-          <!-- Card 4: Fire Threat & Sensor Spectrum -->
-          <div class="glass-panel cockpit-interactive engine-status-card" id="card-threat-spectrum">
-            <div class="engine-header-row">
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span class="card-sec-title" style="font-size: 12px;">🔥 THREAT & SPECTRUM</span>
-                <span id="dash-fire-badge" class="status-pill-outline pill-green-outline" style="padding: 1px 5px; font-size: 8px;">CLEAR</span>
-              </div>
-              <div style="font-family: var(--font-mono, monospace); font-size: 9px; color:#8b949e;">
-                AI: <b id="dash-fire-conf" style="color:#00ff88;">0%</b> | IR: <b id="dash-ir-trip">NO</b>
-              </div>
-            </div>
-
-            <div class="spectrum-histogram-deck" id="spectrum-deck" style="height: 38px; margin-top: 4px;">
-              <div class="spectrum-bar" style="height: 25%;"></div>
-              <div class="spectrum-bar" style="height: 35%;"></div>
-              <div class="spectrum-bar" style="height: 45%;"></div>
-              <div class="spectrum-bar warm-yellow" style="height: 60%;"></div>
-              <div class="spectrum-bar warm-yellow" style="height: 55%;"></div>
-              <div class="spectrum-bar" style="height: 40%;"></div>
-              <div class="spectrum-bar" style="height: 30%;"></div>
-              <div class="spectrum-bar" style="height: 25%;"></div>
-              <div class="spectrum-bar" style="height: 35%;"></div>
-              <div class="spectrum-bar" style="height: 50%;"></div>
-              <div class="spectrum-bar warm-yellow" style="height: 65%;"></div>
-              <div class="spectrum-bar hot-red" style="height: 80%;"></div>
-              <div class="spectrum-bar warm-yellow" style="height: 65%;"></div>
-              <div class="spectrum-bar" style="height: 45%;"></div>
-              <div class="spectrum-bar" style="height: 35%;"></div>
-              <div class="spectrum-bar" style="height: 30%;"></div>
-            </div>
-          </div>
-
-          <!-- Card 5: Real-Time Mission Event & Subsystem Audit Log -->
-          <div class="glass-panel cockpit-interactive" id="card-mission-log" style="display: flex; flex-direction: column;">
-            <div style="display: flex; justify-content: space-between; align-items: baseline;">
-              <div class="card-sec-title" style="font-size: 12px;">📋 MISSION LOG</div>
-              <span style="font-family: var(--font-mono, monospace); font-size: 8px; color: #00ff88;">● LIVE</span>
-            </div>
-            <div class="card-sec-sub" style="margin-bottom: 4px;">EVENT TIMELINE</div>
-            <div id="dock-mission-log" style="flex: 1; height: 58px; overflow-y: auto; background: rgba(5,9,14,0.85); border: 1px solid rgba(255,255,255,0.06); border-radius: 4px; padding: 4px 6px; font-family: var(--font-mono, monospace); font-size: 9px; line-height: 1.35; color: #8b949e;">
-              <div><span style="color:#6e7681;">[BOOT]</span> SAGIP-X Digital Twin Online</div>
-              <div><span style="color:#00ff88;">[INFO]</span> MPU-6050 & HC-SR04 Active</div>
-              <div><span style="color:#00f0ff;">[FSM]</span> System State: SEARCHING</div>
-            </div>
-          </div>
-
-          <!-- Card 6: Direct Actuator Bench & Teleop Controls -->
-          <div class="glass-panel cockpit-interactive" id="card-quick-actuators">
-            <div class="card-sec-title" style="font-size: 12px;">🛠️ BENCH CONTROLS</div>
-            <div class="card-sec-sub" style="margin-bottom: 4px;">QUICK TRIGGERS</div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
-              <button class="bench-btn warning" data-cmd="f" style="padding: 3px 6px; font-size: 9px;">💧 Spray 1s</button>
-              <button class="bench-btn info" data-cmd="h" style="padding: 3px 6px; font-size: 9px;">⏹ Level 90°</button>
-              <button class="bench-btn" data-cmd="u" style="padding: 3px 6px; font-size: 9px;">⬆ Tilt +10°</button>
-              <button class="bench-btn" data-cmd="j" style="padding: 3px 6px; font-size: 9px;">⬇ Tilt -10°</button>
-              <button class="bench-btn" data-cmd="sweep" style="padding: 3px 6px; font-size: 9px;">🔄 Sweep</button>
-              <button class="bench-btn danger" data-cmd="x" style="padding: 3px 6px; font-size: 9px;">🛑 E-Stop</button>
-            </div>
-          </div>
-
-        </footer>
       </div>
     </section>
 
-    <!-- ----------------------------------------------------------------------
-         TAB 2: 3D SIMULATION ARENA (INTERACTIVE ARENA WITH MOVABLE ROBOT)
-         ---------------------------------------------------------------------- -->
-    <section id="view-simulation-arena" class="tab-view">
-      <!-- Fullscreen Three.js Physics Scene -->
-      <div id="canvas-container"></div>
-      <canvas id="pip-canvas" style="display:none;"></canvas>
+    <!-- ROW 4: DUAL REAL-TIME SERIAL LOG STREAMS (RASPBERRY PI & ESP32) -->
+    <section class="pro-card">
+      <div class="pro-card-header">
+        <div>
+          <div class="pro-card-title">💻 REAL-TIME DUAL SERIAL STREAM CONSOLE</div>
+          <div class="pro-card-subtitle">Raw Unfiltered Telemetry Packets, Vision Logs & ESP32 FreeRTOS Firmware Output</div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button id="btn-clear-pi" class="btn-hud" style="padding: 2px 8px; font-size: 10px;">Clear Pi Log</button>
+          <button id="btn-clear-esp" class="btn-hud" style="padding: 2px 8px; font-size: 10px;">Clear ESP32 Log</button>
+        </div>
+      </div>
 
-      <!-- Simulation Arena Top Toolbar -->
-      <div class="sim-arena-top-toolbar">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="font-family: var(--font-mono, monospace); font-weight: 700; font-size: 11px; color: #00f0ff;">ARENA TOOLS:</span>
-          <button id="btn-add-fire" class="sim-arena-tool-btn" title="Click arena floor to spawn fire">🔥 Add Fire</button>
-          <button id="btn-add-box" class="sim-arena-tool-btn" title="Add wooden crate obstacle">📦 Add Crate</button>
-          <button id="btn-add-cylinder" class="sim-arena-tool-btn" title="Add steel barrel obstacle">🛢️ Add Barrel</button>
-          <button id="btn-add-wall" class="sim-arena-tool-btn" title="Add divider barrier">🧱 Add Wall</button>
-          <button id="btn-clear-fires" class="sim-arena-tool-btn" title="Extinguish all fires">🧹 Clear Fires</button>
-          <button id="btn-randomize-arena" class="sim-arena-tool-btn" title="Randomize obstacle arena layout">🎲 Randomize</button>
-          <button id="btn-reset-robot" class="sim-arena-tool-btn" title="Reset robot position to center">↺ Reset Bot</button>
+      <div class="pro-terminals-grid">
+        <!-- Pi 3B Telemetry Stream -->
+        <div class="pro-terminal-pane">
+          <div class="pro-terminal-header">
+            <span style="color: #fb7185;">🍓 Raspberry Pi 3B Linux Bridge (Wi-Fi 8888)</span>
+            <span id="pi-led" class="status-dot-sm" style="background: #34d399; box-shadow: 0 0 8px #34d399;"></span>
+          </div>
+          <div id="terminal-pi" class="pro-terminal-body"></div>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="font-family: var(--font-mono, monospace); font-size: 11px; color: #8b949e;">LAYOUT:</span>
-          <select id="select-arena-layout" class="inspector-select" style="padding: 4px 10px;">
-            <option value="default">Default Proving Grounds</option>
-            <option value="corridor">Tight Corridor Maze</option>
-            <option value="dense">High-Density Urban Debris</option>
-            <option value="empty">Open Testing Floor</option>
-          </select>
-
-          <span style="font-family: var(--font-mono, monospace); font-size: 11px; color: #8b949e; margin-left: 8px;">CAM:</span>
-          <button class="view-btn sim-arena-tool-btn active" data-view="orbit">Orbit</button>
-          <button class="view-btn sim-arena-tool-btn" data-view="top">Top</button>
-          <button class="view-btn sim-arena-tool-btn" data-view="follow">Follow 3rd</button>
+        <!-- ESP32 Hardware Firmware Stream -->
+        <div class="pro-terminal-pane">
+          <div class="pro-terminal-header">
+            <span style="color: #38bdf8;">⚡ ESP32-WROOM FreeRTOS Serial (UART2 115200)</span>
+            <span class="status-dot-sm" style="background: #38bdf8; box-shadow: 0 0 8px #38bdf8;"></span>
+          </div>
+          <div id="terminal-esp32" class="pro-terminal-body"></div>
         </div>
       </div>
     </section>
 
-  </div> <!-- End .tab-view-container -->
+  </main>
 
-  <!-- ========================================================================
-       MODALS & OVERLAY DRAWERS (Accessible from both tabs)
-       ======================================================================== -->
-
-  <!-- 1. TACTICAL SLAM MODAL (Activated via 🗺️) -->
-  <div id="modal-schematic-slam" class="cockpit-modal-overlay cockpit-interactive" style="display: none;">
-    <div class="modal-header-toolbar">
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <span style="font-family: var(--font-mono, monospace); font-weight: 800; font-size: 13px; color: #00f0ff; letter-spacing: 1px;">🗺️ TACTICAL SLAM OCCUPANCY GRID (45x45 ODOMETRY)</span>
-        <span id="dash-map-pose" class="status-pill-outline pill-green-outline" style="padding: 2px 8px; font-size: 10px;">X:0.0 Z:0.0 Y:0°</span>
-      </div>
-      <div style="display: flex; gap: 8px;">
-        <button id="btn-reset-map" class="btn-hud" style="padding: 4px 10px;">↺ Reset SLAM</button>
-        <button id="btn-close-schematic" class="btn-hud btn-hud-danger" style="padding: 4px 10px;">✕ Close</button>
-      </div>
-    </div>
-    <div class="modal-content-stage" style="background: #03060a; display: flex; align-items: center; justify-content: center;">
-      <canvas id="dashboard-map-canvas" width="640" height="420" style="display: block; width: 100%; height: 100%; object-fit: contain;"></canvas>
-    </div>
-  </div>
-
-  <!-- 2. VISION AI MODAL (Activated via 👁️) -->
-  <div id="modal-system-vision" class="cockpit-modal-overlay cockpit-interactive" style="display: none;">
-    <div class="modal-header-toolbar">
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <span style="font-family: var(--font-mono, monospace); font-weight: 800; font-size: 13px; color: #00ff88; letter-spacing: 1px;">👁️ VISION AI OPTICAL TARGET LOCK (PI 3B STREAM)</span>
-        <span class="status-pill-outline pill-green-outline" style="padding: 2px 8px; font-size: 10px;">YOLOv8n / SSD ACTIVE</span>
-      </div>
-      <button id="btn-close-vision" class="btn-hud btn-hud-danger" style="padding: 4px 10px;">✕ Close</button>
-    </div>
-    <div class="modal-content-stage" style="background: #000; position: relative; display: flex; align-items: center; justify-content: center;">
-      <img id="dashboard-cam-mjpeg" class="dash-camera-stream-img" src="/video_feed" alt="Webcam Stream" crossorigin="anonymous" style="width: 100%; height: 100%; object-fit: contain;" />
-      <canvas id="dashboard-cam-canvas" width="640" height="360" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;"></canvas>
-    </div>
-  </div>
-
-  <!-- 3. DUAL ENGINEERING CONSOLE MODAL (Activated via 💻) -->
-  <div id="modal-engineering-console" class="cockpit-modal-overlay cockpit-interactive" style="display: none; top: 60px; left: 160px; right: 160px; bottom: 80px;">
-    <div class="modal-header-toolbar">
-      <span style="font-family: var(--font-mono, monospace); font-weight: 800; font-size: 13px; color: #fff;">⚡ RASPBERRY PI 3B & ESP32-WROOM DUAL TERMINAL STREAM</span>
-      <button id="btn-close-console" class="btn-hud btn-hud-danger" style="padding: 4px 10px;">✕ Close</button>
-    </div>
-    <div class="modal-content-stage" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; box-sizing: border-box; background: #070b12;">
-      <div style="display: flex; flex-direction: column;">
-        <div style="display: flex; justify-content: space-between; margin-bottom: 6px; font-family: var(--font-mono, monospace); font-size: 11px;">
-          <span style="color: #ff3344;">🍓 Raspberry Pi 3B (Wi-Fi Bridge)</span>
-          <button id="btn-clear-pi" class="btn-hud" style="padding: 2px 6px; font-size: 10px;">Clear</button>
-        </div>
-        <div id="terminal-pi" class="telemetry-stream-console" style="flex: 1; height: auto;"></div>
-      </div>
-      <div style="display: flex; flex-direction: column;">
-        <div style="display: flex; justify-content: space-between; margin-bottom: 6px; font-family: var(--font-mono, monospace); font-size: 11px;">
-          <span style="color: #00f0ff;">⚡ ESP32-WROOM FreeRTOS (UART2)</span>
-          <button id="btn-clear-esp" class="btn-hud" style="padding: 2px 6px; font-size: 10px;">Clear</button>
-        </div>
-        <div id="terminal-esp32" class="telemetry-stream-console" style="flex: 1; height: auto;"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 4. BENCH TEST DIRECT MODAL (Activated via 🛠️) -->
-  <div id="modal-bench-test" class="cockpit-modal-overlay cockpit-interactive" style="display: none; top: 120px; left: 240px; right: 240px; max-height: 280px;">
-    <div class="modal-header-toolbar">
-      <span style="font-family: var(--font-mono, monospace); font-weight: 800; font-size: 13px; color: #ffb800;">🛠️ HARDWARE BENCH TEST COMMANDS (DIRECT UART)</span>
-      <button id="btn-close-bench" class="btn-hud btn-hud-danger" style="padding: 4px 10px;">✕ Close</button>
-    </div>
-    <div class="modal-content-stage" style="padding: 16px; background: #070b12; overflow-y: auto;">
-      <div class="bench-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
-        <button class="bench-btn success" data-cmd="start">▶ Start Patrol</button>
-        <button class="bench-btn warning" data-cmd="pause">⏸ Standby IDLE</button>
-        <button class="bench-btn info" data-cmd="handshake">🤝 Pi Handshake</button>
-        <button class="bench-btn" data-cmd="t">📡 Toggle Stream</button>
-        <button class="bench-btn" data-cmd="w">⬆ Forward (1s)</button>
-        <button class="bench-btn" data-cmd="s">⬇ Reverse (1s)</button>
-        <button class="bench-btn" data-cmd="a">⬅ Pivot Left</button>
-        <button class="bench-btn" data-cmd="d">➡ Pivot Right</button>
-        <button class="bench-btn warning" data-cmd="f">💧 Solenoid Pulse (1s)</button>
-        <button class="bench-btn danger" data-cmd="x">🛑 Motor E-Stop</button>
-        <button class="bench-btn" data-cmd="sweep">🔄 Turret Sweep</button>
-        <button class="bench-btn" data-cmd="h">⏹ Tilt Level (90°)</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Secondary hidden canvas elements for internal radar and simulation telemetry -->
+  <!-- Hidden dummy elements to maintain 100% compatibility with ui_controller.js -->
   <div style="display: none;">
-    <canvas id="map-canvas" width="250" height="150"></canvas>
-    <canvas id="dashboard-chart-canvas" width="300" height="100"></canvas>
+    <div id="canvas-container"></div>
+    <canvas id="pip-canvas"></canvas>
+    <canvas id="dashboard-robot-canvas"></canvas>
+    <canvas id="secure-waveform-canvas"></canvas>
+    <canvas id="bandwidth-canvas"></canvas>
+    <canvas id="battery-sparkline-canvas"></canvas>
+    <canvas id="dashboard-map-canvas"></canvas>
+    <div id="dash-compass-needle"></div>
+    <div id="segmented-readiness-meter"></div>
+    <div id="hud-readiness-score"></div>
+    <div id="modal-schematic-slam"></div>
+    <div id="modal-system-vision"></div>
+    <div id="modal-engineering-console"></div>
+    <div id="modal-bench-test"></div>
   </div>
 
-  <!-- Application Scripts -->
-  <script src="js/fire_system.js?v=25"></script>
-  <script src="js/obstacle_manager.js?v=25"></script>
-  <script src="js/robot_model.js?v=31"></script>
-  <script src="js/sensor_simulator.js?v=25"></script>
-  <script src="js/asset_loader.js?v=25"></script>
-  <script src="js/ultrasonic_mapper.js?v=25"></script>
-  <script src="js/nav_model_runner.js?v=25"></script>
-  <script src="js/sim_world.js?v=25"></script>
-  <script src="js/ui_controller.js?v=33"></script>
+  <!-- Scripts -->
+  <script>
+    // Zero-overhead Headless Simulation Core for 100% 3D-Free Cockpit
+    class HeadlessSimWorld {
+      constructor() {
+        this.clock = { getDelta: () => 0.1, getElapsedTime: () => Date.now() / 1000 };
+        this.robot = {
+          position: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          currentTiltDeg: 90,
+          tiltAngleDeg: 90,
+          solenoidActive: false,
+          leftPwm: 0,
+          rightPwm: 0,
+          currentAngularSpeed: 0,
+          setMotorPwm: (l, r) => { this.robot.leftPwm = l; this.robot.rightPwm = r; },
+          setTiltAngle: (deg) => { this.robot.tiltAngleDeg = deg; this.robot.currentTiltDeg = deg; },
+          reset: () => {}
+        };
+        this.sensors = {
+          ultrasonicFront: 0,
+          ultrasonicLeft: 0,
+          ultrasonicRight: 0,
+          pipCanvas: null,
+          usePhysicalSensors: false,
+          renderPip: () => {},
+          setFromPhysicalTelemetry: () => {},
+          getTelemetry: () => ({
+            distFront: 0,
+            distLeft: 0,
+            distRight: 0,
+            dist_front: 0,
+            dist_left: 0,
+            dist_right: 0,
+            flameDetected: false,
+            flame_detected: false,
+            flameX: 0,
+            flameY: 0,
+            headingDeg: 0,
+            pitchDeg: 0,
+            rollDeg: 0,
+            pitch: 0,
+            roll: 0,
+            yaw: 0,
+            accelX: 0,
+            accelY: 0,
+            accelZ: 1.0,
+            gyroX: 0,
+            gyroY: 0,
+            gyroZ: 0,
+            batteryVolts: 11.8,
+            battery_voltage: 11.8,
+            leftPwm: 0,
+            rightPwm: 0,
+            left_pwm: 0,
+            right_pwm: 0,
+            solenoidActive: false,
+            solenoid_active: false,
+            tiltAngle: 90,
+            tilt_angle: 90,
+            imu_connected: true,
+            mpu_connected: true,
+            imu_calibrated: true
+          })
+        };
+        this.fireSystem = {
+          getActiveFires: () => [],
+          addFire: () => {},
+          spawnFire: () => {},
+          clearAllFires: () => {}
+        };
+        this.obstacleManager = {
+          randomizeLayout: () => {},
+          updateObstaclePosition: () => {},
+          updateObstacleRotation: () => {},
+          updateObstacleDimensions: () => {},
+          removeObstacle: () => {},
+          duplicateObstacle: () => {}
+        };
+        this.assetLoader = { isCustomModelLoaded: false };
+        this.predictionPath = { update: () => {} };
+        this.selectedObstacle = null;
+        this.selectionHelper = { update: () => {} };
+      }
+      setViewMode() {}
+      setPlacementMode() {}
+      setLayout() {}
+      selectObstacle() {}
+      deselectObstacle() {}
+      onWindowResize() {}
+    }
+    window.SimWorld = HeadlessSimWorld;
+  </script>
+  <script src="js/ui_controller.js?v=36"></script>
   <script>
     window.addEventListener('DOMContentLoaded', () => {
-      const container = document.getElementById('canvas-container');
-      const pipCanvas = document.getElementById('pip-canvas');
-
-      const simWorld = new SimWorld(container, pipCanvas);
+      const simWorld = new HeadlessSimWorld();
       const uiController = new UIController(simWorld);
       window.simWorld = simWorld;
       window.uiController = uiController;
 
-      // Render Loop: Keep 3D simulation world, physics, kinematics, and telemetry HUD continuously active
-      function animate() {
-        requestAnimationFrame(animate);
+      // Ultra-efficient 10 Hz Telemetry Loop (<1% CPU, 0% GPU)
+      setInterval(() => {
         try {
-          const dt = Math.min(simWorld.clock.getDelta(), 0.05);
-
-          // If on simulation tab, update 3D scene physics and arena
-          if (uiController.currentTab === 'simulation') {
-            simWorld.update(dt);
-          }
-
-          // Cockpit telemetry, waveforms, charts, static robot inspector, and SLAM updates
-          uiController.update(dt);
+          uiController.update(0.1);
         } catch (err) {
-          console.error('[Render Loop Error]', err);
+          console.error('[Telemetry Loop Error]', err);
         }
-      }
-      animate();
+      }, 100);
+
+      console.log('SAGIP-X: Professional Hardware Telemetry Cockpit Ready (100% 3D-Free).');
     });
   </script>
 </body>

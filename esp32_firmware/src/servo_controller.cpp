@@ -1,4 +1,5 @@
 #include "servo_controller.h"
+#include "calibration_manager.h"
 
 ServoController::ServoController()
     : _currentAngle(SERVO_TILT_HOME), _sweepDirection(1), _lastSweepMs(0),
@@ -30,12 +31,12 @@ void ServoController::update() {
 }
 
 void ServoController::setAngle(int angleDeg) {
-    _currentAngle = constrain(angleDeg, SERVO_TILT_MIN, SERVO_TILT_MAX);
+    _currentAngle = constrain(angleDeg, calMgr.config.tilt_min, calMgr.config.tilt_max);
     _tiltServo.write(_currentAngle);
 }
 
 void ServoController::home() {
-    setAngle(SERVO_TILT_HOME);
+    setAngle(calMgr.config.tilt_home);
 }
 
 bool ServoController::adjustPitch(float targetY) {
@@ -61,12 +62,13 @@ void ServoController::updateSearchSweep() {
     }
     _lastSweepMs = now;
 
+    int homeA = calMgr.config.tilt_home;
     int newAngle = _currentAngle + (_sweepDirection * 1);
-    if (newAngle >= (SERVO_TILT_HOME + 20)) {
-        newAngle = SERVO_TILT_HOME + 20;
+    if (newAngle >= (homeA + 20)) {
+        newAngle = homeA + 20;
         _sweepDirection = -1;
-    } else if (newAngle <= (SERVO_TILT_HOME - 15)) {
-        newAngle = SERVO_TILT_HOME - 15;
+    } else if (newAngle <= (homeA - 15)) {
+        newAngle = homeA - 15;
         _sweepDirection = 1;
     }
 
@@ -76,13 +78,13 @@ void ServoController::updateSearchSweep() {
 void ServoController::triggerExtinguisher() {
     _triggerActive = true;
     _triggerStartTimeMs = millis();
-    _triggerServo.write(SERVO_TRIGGER_ENGAGED);
+    _triggerServo.write(calMgr.config.trigger_engaged);
 }
 
 void ServoController::releaseExtinguisher() {
     _triggerActive = false;
     _triggerStartTimeMs = 0;
-    _triggerServo.write(SERVO_TRIGGER_RELEASED);
+    _triggerServo.write(calMgr.config.trigger_released);
 }
 
 uint32_t ServoController::getExtinguisherElapsedMs() const {

@@ -76,25 +76,25 @@ CONFIDENCE_THRESHOLD = float(os.environ.get("BANTAY_CONFIDENCE", "0.70"))
 
 # --- HSV Fallback (Multi-Stage Optical Color Validation) ---
 # Fire color HSV ranges (OpenCV: H 0-179, S 0-255, V 0-255)
-# Band 1: Vivid Orange/Yellow/Red flames (S >= 130, V >= 210 strictly rejects human skin S:40-110, V:120-190)
-HSV_FIRE_LOWER_1 = (0, 130, 210)
-HSV_FIRE_UPPER_1 = (22, 255, 255)
+# Band 1: Calibrated for candle & real flames on lower-saturation / grayish webcams (H: 12-38, S >= 8, V >= 220)
+HSV_FIRE_LOWER_1 = (12, 8, 220)
+HSV_FIRE_UPPER_1 = (38, 255, 255)
 
 # Band 2: Deep red wrap-around flames
-HSV_FIRE_LOWER_2 = (170, 140, 210)
-HSV_FIRE_UPPER_2 = (179, 255, 255)
+HSV_FIRE_LOWER_2 = (168, 8, 220)
+HSV_FIRE_UPPER_2 = (180, 255, 255)
 
-# Minimum contour area (pixels) to be considered a fire region
-HSV_MIN_CONTOUR_AREA = 600
+# Minimum contour area (pixels) to be considered a fire region (calibrated for candle flames from 0.3m to 2m)
+HSV_MIN_CONTOUR_AREA = 120
 
 # Incandescent combustion core thresholds:
 # Real flames contain an intense white/bright yellow emission core (V >= 235)
 FIRE_CORE_VAL_MIN = 235
-FIRE_CORE_RATIO_MIN = 0.03
+FIRE_CORE_RATIO_MIN = 0.04
 
-# RGB dominance rules (R > G > B, R >= 190, R - G >= 20)
-FIRE_RGB_R_MIN = 190
-FIRE_RGB_DIFF_MIN = 20
+# RGB dominance rules (Fire emits warm spectrum: intense Red & Green with depressed Blue relative to Red/Green)
+FIRE_RGB_R_MIN = 200
+FIRE_RGB_DIFF_MIN = 3
 
 # Morphological kernel size
 HSV_MORPH_KERNEL_SIZE = 5

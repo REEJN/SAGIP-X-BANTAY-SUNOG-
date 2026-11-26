@@ -1,11 +1,12 @@
 #include "telemetry_parser.h"
 
-TelemetryParser::TelemetryParser() : _rxIndex(0), _newMsgParsed(false) {
+TelemetryParser::TelemetryParser() : _rxIndex(0), _newMsgParsed(false), _hasCommand(false), _pendingCommand("") {
     _currentTarget.reset();
 }
 
 void TelemetryParser::begin() {
-    // Configure UART2 with Pi baud rate and GPIO pins
+    // Configure UART2 with Pi baud rate and GPIO pins (expanded RX buffer to avoid packet drops)
+    Serial2.setRxBufferSize(512);
     Serial2.begin(UART_PI_BAUD, SERIAL_8N1, PIN_UART2_RX, PIN_UART2_TX);
 }
 
@@ -35,26 +36,53 @@ bool TelemetryParser::update() {
 }
 
 void TelemetryParser::_parseJsonLine(const char* line) {
-    // Check for raw text commands first (resilient fallback)
-    if (strncmp(line, "START_PATROL", 12) == 0 || strncmp(line, "START", 5) == 0) {
+    if (!line || !line[0]) return;
+
+    // 1. Raw bench / teleop / FSM commands (case-insensitive resilient parsing)
+    String raw = String(line);
+    raw.trim();
+
+    if (raw.equalsIgnoreCase("START") || raw.equalsIgnoreCase("START_PATROL") || raw.equalsIgnoreCase("patrol") || raw.equalsIgnoreCase("g")) {
         _currentTarget.event = EVENT_START_PATROL;
         _currentTarget.last_update_ms = millis();
+        _currentTarget.valid = true;
+        _pendingCommand = "start";
+        _hasCommand = true;
         _newMsgParsed = true;
         return;
     }
-    if (strncmp(line, "PAUSE", 5) == 0 || strncmp(line, "IDLE", 4) == 0 || strncmp(line, "STANDBY", 7) == 0) {
+    if (raw.equalsIgnoreCase("PAUSE") || raw.equalsIgnoreCase("IDLE") || raw.equalsIgnoreCase("STANDBY") || raw.equalsIgnoreCase("stop")) {
         _currentTarget.event = EVENT_PAUSE_STANDBY;
         _currentTarget.last_update_ms = millis();
+        _currentTarget.valid = true;
+        _pendingCommand = "pause";
+        _hasCommand = true;
         _newMsgParsed = true;
         return;
     }
-    if (strncmp(line, "PI_READY", 8) == 0) {
+    if (raw.equalsIgnoreCase("PI_READY") || raw.equalsIgnoreCase("handshake") || raw.equalsIgnoreCase("ready")) {
         _currentTarget.event = EVENT_PI_READY;
         _currentTarget.last_update_ms = millis();
+        _currentTarget.valid = true;
+        _pendingCommand = "handshake";
+        _hasCommand = true;
         _newMsgParsed = true;
         return;
     }
 
+    // Direct motion / actuation / diagnostics commands (w, s, a, d, x, u, j, h, sweep, f, r, t, check, pins, cal)
+    if (raw.equalsIgnoreCase("w") || raw.equalsIgnoreCase("s") || raw.equalsIgnoreCase("a") || raw.equalsIgnoreCase("d") ||
+        raw.equalsIgnoreCase("x") || raw.equalsIgnoreCase("u") || raw.equalsIgnoreCase("j") || raw.equalsIgnoreCase("h") ||
+        raw.equalsIgnoreCase("sweep") || raw.equalsIgnoreCase("f") || raw.equalsIgnoreCase("r") || raw.equalsIgnoreCase("t") ||
+        raw.equalsIgnoreCase("check") || raw.equalsIgnoreCase("pins") || raw.startsWith("tilt ") || raw.startsWith("TILT ") ||
+        raw.startsWith("cal") || raw.startsWith("CAL")) {
+        _pendingCommand = raw;
+        _hasCommand = true;
+        _newMsgParsed = true;
+        return;
+    }
+
+    // 2. JSON structured messages
 #if ARDUINOJSON_VERSION_MAJOR >= 7
     JsonDocument doc;
 #else
@@ -63,7 +91,7 @@ void TelemetryParser::_parseJsonLine(const char* line) {
 
     DeserializationError error = deserializeJson(doc, line);
     if (error) {
-        // Malformed line or partial packet - ignore
+        // Not valid JSON, and not a known raw command - ignore
         return;
     }
 
@@ -71,23 +99,75 @@ void TelemetryParser::_parseJsonLine(const char* line) {
 
     // Check type or cmd fields for handshake/mission control
     const char* typeStr = doc["type"] | doc["cmd"] | "";
-    if (strcmp(typeStr, "PI_READY") == 0) {
+    if (strcasecmp(typeStr, "PI_READY") == 0 || strcasecmp(typeStr, "handshake") == 0) {
         _currentTarget.event = EVENT_PI_READY;
         _currentTarget.last_update_ms = now;
+        _currentTarget.valid = true;
+        _pendingCommand = "handshake";
+        _hasCommand = true;
         _newMsgParsed = true;
         return;
     }
-    if (strcmp(typeStr, "START_PATROL") == 0 || strcmp(typeStr, "START") == 0) {
+    if (strcasecmp(typeStr, "START_PATROL") == 0 || strcasecmp(typeStr, "START") == 0 || strcasecmp(typeStr, "patrol") == 0) {
         _currentTarget.event = EVENT_START_PATROL;
         _currentTarget.last_update_ms = now;
+        _currentTarget.valid = true;
+        _pendingCommand = "start";
+        _hasCommand = true;
         _newMsgParsed = true;
         return;
     }
-    if (strcmp(typeStr, "PAUSE") == 0 || strcmp(typeStr, "IDLE") == 0 || strcmp(typeStr, "STANDBY") == 0) {
+    if (strcasecmp(typeStr, "PAUSE") == 0 || strcasecmp(typeStr, "IDLE") == 0 || strcasecmp(typeStr, "STANDBY") == 0 || strcasecmp(typeStr, "stop") == 0) {
         _currentTarget.event = EVENT_PAUSE_STANDBY;
         _currentTarget.last_update_ms = now;
+        _currentTarget.valid = true;
+        _pendingCommand = "pause";
+        _hasCommand = true;
         _newMsgParsed = true;
         return;
+    }
+
+    // Calibration JSON commands
+    if (strcasecmp(typeStr, "cal_get") == 0 || strcasecmp(typeStr, "get_cal") == 0) {
+        _pendingCommand = "cal get";
+        _hasCommand = true;
+        _newMsgParsed = true;
+        return;
+    }
+    if (strcasecmp(typeStr, "cal_imu") == 0) {
+        _pendingCommand = "cal imu";
+        _hasCommand = true;
+        _newMsgParsed = true;
+        return;
+    }
+    if (strcasecmp(typeStr, "cal_save") == 0) {
+        _pendingCommand = "cal save";
+        _hasCommand = true;
+        _newMsgParsed = true;
+        return;
+    }
+    if (strcasecmp(typeStr, "cal_reset") == 0) {
+        _pendingCommand = "cal reset";
+        _hasCommand = true;
+        _newMsgParsed = true;
+        return;
+    }
+    if (strcasecmp(typeStr, "cal_set") == 0) {
+        const char* key = doc["key"] | "";
+        float val = doc["val"] | 0.0f;
+        if (key && key[0]) {
+            _pendingCommand = "cal set " + String(key) + " " + String(val);
+            _hasCommand = true;
+            _newMsgParsed = true;
+            return;
+        }
+    }
+
+    // Direct JSON cmd field (e.g. {"cmd":"w"} or {"cmd":"sweep"})
+    if (doc["cmd"].is<const char*>()) {
+        _pendingCommand = String(doc["cmd"].as<const char*>());
+        _hasCommand = true;
+        _newMsgParsed = true;
     }
 
     const char* eventStr = doc["event"];

@@ -29,8 +29,8 @@
 #define PIN_MOTOR_STBY              22       // Standby pin (HIGH = enabled)
 
 // Motor Polarity Inversion (Set true if wheel rotates in reverse during forward command)
-#define INVERT_LEFT_MOTOR           false    // Left wheels move forward normally
-#define INVERT_RIGHT_MOTOR          true     // Invert right wheels so forward command drives both sides forward
+#define INVERT_LEFT_MOTOR           true     // Inverted: forward command drives left wheels forward
+#define INVERT_RIGHT_MOTOR          false    // Inverted: forward command drives right wheels forward
 
 // Motor PWM Parameters (LEDC Peripheral)
 #define MOTOR_PWM_FREQ_HZ           20000    // 20 kHz (silent, above audible range)
@@ -79,7 +79,7 @@
 
 // Ultrasonic Distance Limits (Centimeters)
 #define ULTRASONIC_MAX_DIST_CM      300.0f
-#define ULTRASONIC_TIMEOUT_US       25000    // ~400 cm round-trip timeout
+#define ULTRASONIC_TIMEOUT_US       18000    // ~300 cm round-trip timeout (prevents CPU stalling)
 
 #define OBSTACLE_THRESHOLD_FRONT_CM 25.0f    // Stop and turn if front obstacle < 25 cm
 #define OBSTACLE_THRESHOLD_SIDE_CM  18.0f    // Steer away if side obstacle < 18 cm

@@ -210,13 +210,17 @@ class FireDetector:
         mask2 = cv2.inRange(hsv, lower2, upper2)
         hsv_color_mask = cv2.bitwise_or(mask1, mask2)
 
-        # 3. RGB Dominance Rule: Fire emits predominantly red/orange light
-        # R >= FIRE_RGB_R_MIN and R > G and G >= B and (R - G) >= FIRE_RGB_DIFF_MIN
+        # 3. Dual-band optical rule: Yellow/Incandescent flame OR Red/Orange flame
+        # Fire emits predominantly warm yellow/orange/red light.
+        # Yellow/incandescent combustion (candle flame) has intense Red and Green with depressed Blue.
+        # Deep orange/red combustion has Red strictly dominant over Green and Blue.
         b = frame[:, :, 0].astype(np.int16)
         g = frame[:, :, 1].astype(np.int16)
         r = frame[:, :, 2].astype(np.int16)
 
-        rgb_rule = (r >= config.FIRE_RGB_R_MIN) & (r > g) & (g >= b) & ((r - g) >= config.FIRE_RGB_DIFF_MIN)
+        is_yellow_flame = (r >= config.FIRE_RGB_R_MIN) & (r >= (b + 4)) & (g >= b) & ((r + g) >= (2 * b + 8))
+        is_red_flame = (r >= 190) & (r > g) & (g >= b) & ((r - g) >= config.FIRE_RGB_DIFF_MIN)
+        rgb_rule = is_yellow_flame | is_red_flame
         rgb_mask = rgb_rule.astype(np.uint8) * 255
 
         # Combined color mask: Both HSV and RGB conditions must be satisfied
@@ -277,8 +281,8 @@ class FireDetector:
             mean_val = float(np.mean(roi_hsv[:, :, 2])) / 255.0
             core_score = min(0.35, core_ratio * 4.0)
 
-            # Base score + core bonus + saturation bonus
-            confidence = min(0.96, 0.40 + core_score + (mean_sat * 0.15) + (mean_val * 0.10))
+            # Base score + core bonus + saturation bonus + brightness bonus
+            confidence = min(0.96, 0.45 + core_score + (mean_sat * 0.15) + (mean_val * 0.10))
 
             if confidence < config.CONFIDENCE_THRESHOLD:
                 continue

@@ -2,11 +2,13 @@
 
 #include <Arduino.h>
 #include "config.h"
+#include "calibration_manager.h"
 
 /**
  * Sensor and Actuator Manager.
  * Orchestrates Front/Left/Right Ultrasonic distance sensors,
  * physical IR flame sensor validation, and suppression solenoid valve timing.
+ * Fully integrates with persistent NVS CalibrationManager.
  */
 class SensorManager {
 public:
@@ -28,9 +30,9 @@ public:
     float getLeftDistance() const { return _distLeft; }
     float getRightDistance() const { return _distRight; }
 
-    bool isFrontBlocked() const { return _distFront > 0.0f && _distFront <= OBSTACLE_THRESHOLD_FRONT_CM; }
-    bool isLeftBlocked() const { return _distLeft > 0.0f && _distLeft <= OBSTACLE_THRESHOLD_SIDE_CM; }
-    bool isRightBlocked() const { return _distRight > 0.0f && _distRight <= OBSTACLE_THRESHOLD_SIDE_CM; }
+    bool isFrontBlocked() const { return _distFront > 0.0f && _distFront <= calMgr.config.obstacle_front_cm; }
+    bool isLeftBlocked() const { return _distLeft > 0.0f && _distLeft <= calMgr.config.obstacle_side_cm; }
+    bool isRightBlocked() const { return _distRight > 0.0f && _distRight <= calMgr.config.obstacle_side_cm; }
 
     // Physical Flame Sensor
     bool isFlameDetected() const;
@@ -47,6 +49,9 @@ public:
     float getRoll() const { return _rollDeg; }
     float getYaw() const { return _yawDeg; }
     float getTemperature() const { return _tempC; }
+
+    // IMU Zeroing / Auto-Calibration Routine
+    void calibrateImu(int samples = 60);
 
     // Fire Extinguisher Solenoid Valve Control
     void activateSolenoid();
