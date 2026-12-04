@@ -1,6 +1,25 @@
 #include "calibration_manager.h"
+#include <nvs_flash.h>
 
 CalibrationManager calMgr;
+
+static bool ensureNvsReady() {
+    static bool nvsReady = false;
+    if (nvsReady) return true;
+    esp_err_t err = nvs_flash_init();
+    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        Serial.println("[CAL] NVS partition needs recovery; erasing NVS flash...");
+        if (nvs_flash_erase() == ESP_OK) {
+            err = nvs_flash_init();
+        }
+    }
+    if (err == ESP_OK) {
+        nvsReady = true;
+        return true;
+    }
+    Serial.printf("[CAL ERROR] nvs_flash_init failed (err=0x%X)\n", (unsigned)err);
+    return false;
+}
 
 CalibrationManager::CalibrationManager() : _isLoaded(false) {
     resetDefaults();
@@ -32,6 +51,8 @@ void CalibrationManager::resetDefaults() {
     config.tilt_max = SERVO_TILT_MAX;
     config.trigger_released = SERVO_TRIGGER_RELEASED;
     config.trigger_engaged = SERVO_TRIGGER_ENGAGED;
+    config.tilt_invert = SERVO_TILT_INVERT_DEFAULT;
+    config.opt_center_y = OPTICAL_CENTER_Y;
 
     // Motor balance
     config.motor_left_trim = 1.0f;
@@ -53,7 +74,11 @@ void CalibrationManager::begin() {
 }
 
 bool CalibrationManager::load() {
+    if (!ensureNvsReady()) {
+        return false;
+    }
     if (!_prefs.begin("bantay_cal", true)) {
+        Serial.println("[CAL] NVS namespace 'bantay_cal' not found yet (first boot).");
         return false;
     }
     CalibrationConfig temp;
@@ -65,20 +90,29 @@ bool CalibrationManager::load() {
         _isLoaded = true;
         return true;
     }
+    Serial.printf("[CAL] NVS load mismatch (read=%u, expected=%u, magic=0x%08X)\n",
+                  (unsigned)readBytes, (unsigned)sizeof(CalibrationConfig), (unsigned)temp.magic);
     return false;
 }
 
 bool CalibrationManager::save() {
+    if (!ensureNvsReady()) {
+        return false;
+    }
     config.magic = CALIBRATION_MAGIC;
     if (!_prefs.begin("bantay_cal", false)) {
+        Serial.println("[CAL ERROR] Preferences::begin('bantay_cal', RW) failed!");
         return false;
     }
     size_t written = _prefs.putBytes("config", &config, sizeof(CalibrationConfig));
     _prefs.end();
     if (written == sizeof(CalibrationConfig)) {
-        Serial.println("[CAL] Calibration successfully SAVED to ESP32 NVS Flash memory.");
+        _isLoaded = true;
+        Serial.printf("[CAL] Calibration successfully SAVED to ESP32 NVS Flash (%u bytes).\n", (unsigned)written);
         return true;
     }
+    Serial.printf("[CAL ERROR] Preferences::putBytes wrote %u/%u bytes!\n",
+                  (unsigned)written, (unsigned)sizeof(CalibrationConfig));
     return false;
 }
 
@@ -109,12 +143,21 @@ bool CalibrationManager::setParam(const String& key, float val) {
         config.pitch_offset = val;
     } else if (key.equalsIgnoreCase("roll_offset") || key.equalsIgnoreCase("roll")) {
         config.roll_offset = val;
-    } else if (key.equalsIgnoreCase("tilt_home") || key.equalsIgnoreCase("home")) {
-        config.tilt_home = (int16_t)constrain((int)val, 45, 135);
+    } else if (key.equalsIgnoreCase("tilt_home") || key.equalsIgnoreCase("home") || key.equalsIgnoreCase("center_aim")) {
+        config.tilt_home = (int16_t)constrain((int)val, 20, 165);
+    } else if (key.equalsIgnoreCase("tilt_min") || key.equalsIgnoreCase("top_max") || key.equalsIgnoreCase("top_max_aim")) {
+        config.tilt_min = (int16_t)constrain((int)val, 20, 165);
+    } else if (key.equalsIgnoreCase("tilt_max") || key.equalsIgnoreCase("below_max") || key.equalsIgnoreCase("bellow_max") ||
+               key.equalsIgnoreCase("below_max_aim") || key.equalsIgnoreCase("bellow_max_aim")) {
+        config.tilt_max = (int16_t)constrain((int)val, 20, 165);
+    } else if (key.equalsIgnoreCase("tilt_invert") || key.equalsIgnoreCase("invert_tilt")) {
+        config.tilt_invert = (val != 0.0f);
+    } else if (key.equalsIgnoreCase("opt_center_y") || key.equalsIgnoreCase("center_y")) {
+        config.opt_center_y = constrain(val, 0.20f, 0.80f);
     } else if (key.equalsIgnoreCase("trigger_released") || key.equalsIgnoreCase("trig_rel")) {
         config.trigger_released = (int16_t)constrain((int)val, 0, 180);
     } else if (key.equalsIgnoreCase("trigger_engaged") || key.equalsIgnoreCase("trig_eng")) {
-        config.trigger_engaged = (int16_t)constrain((int)val, 0, 180);
+        config.trigger_engaged = (int16_t)constrain((int)val, -90, 180);
     } else if (key.equalsIgnoreCase("motor_left_trim") || key.equalsIgnoreCase("m_left")) {
         config.motor_left_trim = constrain(val, 0.5f, 1.5f);
     } else if (key.equalsIgnoreCase("motor_right_trim") || key.equalsIgnoreCase("m_right")) {
@@ -155,6 +198,10 @@ String CalibrationManager::toJson() const {
     json += "\"pitch_offset\":" + String(config.pitch_offset, 2) + ",";
     json += "\"roll_offset\":" + String(config.roll_offset, 2) + ",";
     json += "\"tilt_home\":" + String(config.tilt_home) + ",";
+    json += "\"tilt_min\":" + String(config.tilt_min) + ",";
+    json += "\"tilt_max\":" + String(config.tilt_max) + ",";
+    json += "\"tilt_invert\":" + String(config.tilt_invert ? "true" : "false") + ",";
+    json += "\"opt_center_y\":" + String(config.opt_center_y, 3) + ",";
     json += "\"trigger_released\":" + String(config.trigger_released) + ",";
     json += "\"trigger_engaged\":" + String(config.trigger_engaged) + ",";
     json += "\"motor_left_trim\":" + String(config.motor_left_trim, 3) + ",";

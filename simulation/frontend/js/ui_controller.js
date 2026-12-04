@@ -83,6 +83,7 @@ class UIController {
     this.bindKeyboard();
     this.initWebSocket();
     this.initCameraStreamControls();
+    this.initDetectorControls();
     this.initCockpitAnimations();
     this.initTabNavigation();
     this.initStaticRobotInspector();
@@ -575,8 +576,11 @@ class UIController {
     const flameDetected = !!(telem.flame_detected || (this.latestCameraStatus && this.latestCameraStatus.flame_detected));
     updateChecklistRow('chk-flame-status', 'chk-flame-dot', flameDetected ? 'TRIP DETECTED' : 'ARMED', !flameDetected, flameDetected);
     updateChecklistRow('chk-motor-status', 'chk-motor-dot', isEstop ? 'DISABLED' : 'STBY HIGH', !isEstop);
-    const tiltVal = Math.round(telem.tilt_angle || 90);
-    updateChecklistRow('chk-turret-status', 'chk-turret-dot', `${tiltVal}° ${tiltVal === 90 ? '(LEVEL)' : ''}`, true);
+    const tiltVal = Math.round(telem.tilt_angle !== undefined ? telem.tilt_angle : 100);
+    this.latestTiltDeg = tiltVal;
+    const calLiveTiltEl = document.getElementById('cal-live-tilt');
+    if (calLiveTiltEl) calLiveTiltEl.textContent = `${tiltVal}°`;
+    updateChecklistRow('chk-turret-status', 'chk-turret-dot', `${tiltVal}°`, true);
     const solActive = !!telem.solenoid_active;
     updateChecklistRow('chk-extinguisher-status', 'chk-extinguisher-dot', solActive ? 'DISCHARGING (90°)' : 'STANDBY (0°)', !solActive, solActive);
     updateChecklistRow('chk-pi-status', 'chk-pi-dot', isPhysical ? 'CONNECTED' : 'SIMULATED LINK', true);
@@ -824,6 +828,48 @@ class UIController {
     }
   }
 
+  initDetectorControls() {
+    const detSelect = document.getElementById('select-detector-backend');
+    const modelEl = document.getElementById('dash-cam-model');
+    if (!detSelect) return;
+
+    const applyDetectorUI = (state) => {
+      if (!state) return;
+      if (state.backend_id) detSelect.value = state.backend_id;
+      if (modelEl && state.backend) {
+        modelEl.textContent = state.fallback_reason ? `${state.backend} (Fallback)` : state.backend;
+        modelEl.title = state.fallback_reason || '';
+      }
+    };
+
+    fetch('/api/detector', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((state) => applyDetectorUI(state))
+      .catch(() => {});
+
+    detSelect.addEventListener('change', async () => {
+      const requested = detSelect.value;
+      try {
+        const res = await fetch('/api/detector', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ backend: requested })
+        });
+        const state = await res.json();
+        applyDetectorUI(state);
+        if (state.fallback_reason || state.pi_fallback_reason) {
+          const reason = state.pi_fallback_reason || state.fallback_reason;
+          this.appendPiLog({
+            source: 'VISION',
+            level: 'WARN',
+            message: `INT8 TFLite requested -> Fallback to HSV (${reason})`,
+            timestamp: Date.now() / 1000
+          });
+        }
+      } catch (e) {}
+    });
+  }
+
   initCameraStreamControls() {
     this.cameraStreamEnabled = true;
     const btn = document.getElementById('btn-toggle-cam-stream');
@@ -833,15 +879,25 @@ class UIController {
     const offlineBanner = document.getElementById('dash-cam-offline-banner');
 
     if (streamImg) {
+      this._lastStreamReconnectMs = 0;
+      const reconnectStream = (force = false) => {
+        const now = Date.now();
+        if (!force && (now - this._lastStreamReconnectMs) < 1500) return;
+        this._lastStreamReconnectMs = now;
+        if (this.cameraStreamEnabled) {
+          streamImg.src = `/video_feed?t=${now}`;
+        }
+      };
+
       // Reconnect watchdog if stream drops
       streamImg.onerror = () => {
         if (this.cameraStreamEnabled && this.activePage === 'dashboard') {
           if (offlineBanner) offlineBanner.style.display = 'flex';
           setTimeout(() => {
             if (this.cameraStreamEnabled && streamImg) {
-              streamImg.src = `/video_feed?t=${Date.now()}`;
+              reconnectStream(true);
             }
-          }, 3000);
+          }, 1500);
         }
       };
 
@@ -850,6 +906,30 @@ class UIController {
           offlineBanner.style.display = 'none';
         }
       };
+
+      // Periodic watchdog: recover if stream lost or hung without firing onerror
+      if (!this._camWatchdogTimer) {
+        this._camWatchdogTimer = setInterval(() => {
+          if (!this.cameraStreamEnabled || this.activePage !== 'dashboard') return;
+          if ((Date.now() - this._lastStreamReconnectMs) < 4500) return;
+          const camUp = !!(this.latestCameraStatus && this.latestCameraStatus.connected);
+          if (camUp && (!streamImg.src || streamImg.naturalWidth === 0)) {
+            reconnectStream(true);
+          }
+        }, 4500);
+      }
+      this._reconnectCamStream = reconnectStream;
+
+      // Release open MJPEG HTTP socket on page refresh/unload so Firefox never blocks reload
+      if (!this._unloadCleanupBound) {
+        this._unloadCleanupBound = true;
+        const releaseMedia = () => {
+          try { streamImg.src = ''; } catch (e) {}
+          try { if (this.socket) this.socket.close(); } catch (e) {}
+        };
+        window.addEventListener('beforeunload', releaseMedia);
+        window.addEventListener('pagehide', releaseMedia);
+      }
     }
 
     if (btn) {
@@ -1483,6 +1563,7 @@ class UIController {
   handleIncomingTelemetry(data) {
     if (data.type === 'HARDWARE_STATUS') {
       if (data.camera) {
+        const wasCamConnected = !!(this.latestCameraStatus && this.latestCameraStatus.connected);
         this.latestCameraStatus = data.camera;
         const fpsStr = (data.camera.fps !== undefined) ? data.camera.fps.toFixed(1) : '10.0';
         const fpsEl = document.getElementById('dash-cam-fps');
@@ -1490,10 +1571,20 @@ class UIController {
         const piFpsEl = document.getElementById('pi-stat-fps');
         if (piFpsEl) piFpsEl.textContent = `${fpsStr} FPS`;
         const modelEl = document.getElementById('dash-cam-model');
-        if (modelEl && data.camera.backend) modelEl.textContent = data.camera.backend;
+        if (modelEl && data.camera.backend) {
+          modelEl.textContent = data.camera.fallback_reason ? `${data.camera.backend} (Fallback)` : data.camera.backend;
+          modelEl.title = data.camera.fallback_reason || '';
+        }
+        const detSelect = document.getElementById('select-detector-backend');
+        if (detSelect && data.camera.backend_id && document.activeElement !== detSelect) {
+          detSelect.value = data.camera.backend_id;
+        }
         const banner = document.getElementById('dash-cam-offline-banner');
         if (banner) {
           banner.style.display = data.camera.connected ? 'none' : 'flex';
+        }
+        if (!wasCamConnected && data.camera.connected && this._reconnectCamStream) {
+          this._reconnectCamStream(true);
         }
       }
       if (data.pi_metrics) {
@@ -1653,18 +1744,17 @@ class UIController {
   }
 
   updatePhysicalHardwareStatus(connected, port, baud, availablePorts, piMetrics) {
+    const wasConnected = !!this.physicalHardwareConnected;
     this.physicalHardwareConnected = !!connected;
     if (port) {
-      // Normalize port name to eliminate twitching from alternating port strings
-      if (port.includes('Wi-Fi') || port.includes('8888') || port.includes('serial0') || port.includes('192.168.')) {
-        this.physicalHardwarePort = port;
-      } else {
-        this.physicalHardwarePort = port;
-      }
+      this.physicalHardwarePort = port;
     }
     if (baud) this.physicalHardwareBaud = baud;
 
     const isWifiBridge = this.physicalHardwarePort && (this.physicalHardwarePort.includes('Wi-Fi') || this.physicalHardwarePort.includes('serial0') || this.physicalHardwarePort.includes('192.168.'));
+    const displayPort = this.physicalHardwarePort
+      ? this.physicalHardwarePort.replace('Raspberry Pi 3B (', '').replace(' -> /dev/serial0)', '')
+      : '--';
     
     // Header Pill
     const dot = document.getElementById('hw-status-dot');
@@ -1687,7 +1777,7 @@ class UIController {
       cockHw.className = this.physicalHardwareConnected ? 'status-pill-outline pill-green-outline' : 'status-pill-outline pill-red-outline';
     }
     if (cockPort) {
-      cockPort.textContent = this.physicalHardwarePort ? this.physicalHardwarePort.replace('Raspberry Pi 3B (', '').replace(' -> /dev/serial0)', '') : '192.168.1.12:8888';
+      cockPort.textContent = displayPort;
     }
 
     // KPI Card 4
@@ -1705,9 +1795,9 @@ class UIController {
     }
     if (kpiPort) {
       if (this.physicalHardwareConnected) {
-        kpiPort.textContent = isWifiBridge ? 'Pi 3B (192.168.137.200)' : (this.physicalHardwarePort || 'Serial Port');
+        kpiPort.textContent = isWifiBridge ? `Pi 3B (${displayPort})` : (this.physicalHardwarePort || 'Serial Port');
       } else {
-        kpiPort.textContent = 'None Detected';
+        kpiPort.textContent = isWifiBridge ? `Pi 3B (${displayPort}) - ESP32 Waiting` : 'None Detected';
       }
     }
     if (kpiBaud) {
@@ -1725,7 +1815,7 @@ class UIController {
         if (icon) icon.textContent = '🟢';
         bTitle.textContent = isWifiBridge ? 'ESP32 & RASPBERRY PI 3B LINKED OVER WI-FI' : 'PHYSICAL HARDWARE CONNECTED';
         bSub.textContent = isWifiBridge 
-          ? 'Streaming live physical telemetry: ESP32 [UART Pins 8/10] ➔ Raspberry Pi 3B [/dev/serial0] ➔ Laptop Wi-Fi [192.168.137.200]'
+          ? `Streaming live physical telemetry: ESP32 [UART Pins 8/10] ➔ Raspberry Pi 3B [/dev/serial0] ➔ Laptop Wi-Fi [${displayPort}]`
           : `Streaming live physical telemetry from ESP32 on ${this.physicalHardwarePort || 'UART'} @ ${this.physicalHardwareBaud} 8-N-1`;
       } else {
         banner.className = 'hw-banner offline';
@@ -1745,12 +1835,12 @@ class UIController {
       }
     });
 
-    // Real Pi Metrics (gathered from backend, never hardcoded fake static numbers)
-    if (piMetrics && this.physicalHardwareConnected) {
+    // Real Pi Metrics (keep showing whenever Pi bridge reports them, even while waiting on ESP32 UART)
+    if (piMetrics && (piMetrics.cpu !== '--' || piMetrics.temp !== '--' || piMetrics.ram !== '--')) {
       if (document.getElementById('pi-stat-cpu')) document.getElementById('pi-stat-cpu').textContent = piMetrics.cpu || '--';
       if (document.getElementById('pi-stat-temp')) document.getElementById('pi-stat-temp').textContent = piMetrics.temp || '--';
       if (document.getElementById('pi-stat-ram')) document.getElementById('pi-stat-ram').textContent = piMetrics.ram || '--';
-    } else {
+    } else if (!this.physicalHardwareConnected) {
       if (document.getElementById('pi-stat-cpu')) document.getElementById('pi-stat-cpu').textContent = '--';
       if (document.getElementById('pi-stat-temp')) document.getElementById('pi-stat-temp').textContent = '--';
       if (document.getElementById('pi-stat-ram')) document.getElementById('pi-stat-ram').textContent = '--';
@@ -1780,7 +1870,7 @@ class UIController {
       }
     }
 
-    if (!this.physicalHardwareConnected) {
+    if (wasConnected && !this.physicalHardwareConnected) {
       this.updateDashboardHud(0.016, null);
       this.updateDashboardCamera(0.016, null);
     }
@@ -4170,6 +4260,50 @@ class UIController {
   }
 
   initCalibrationControls() {
+    const getNum = (id, def) => {
+      const el = document.getElementById(id);
+      const v = el ? parseFloat(el.value) : NaN;
+      return Number.isFinite(v) ? v : def;
+    };
+    const isChecked = (id) => {
+      const el = document.getElementById(id);
+      return !!(el && el.checked);
+    };
+    const syncAimToPi = async () => {
+      try {
+        await fetch('/api/camera_cal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tilt_home: Math.round(getNum('cal-in-tilt-home', 100)),
+            tilt_min: Math.round(getNum('cal-in-tilt-min', 55)),
+            tilt_max: Math.round(getNum('cal-in-tilt-max', 135)),
+            opt_center_y: getNum('cal-in-opt-y', 0.50),
+            tilt_invert: isChecked('cal-in-tilt-inv'),
+            save_flash: false
+          })
+        });
+      } catch (e) {}
+    };
+    const stageCommandsAndSave = (cmds) => {
+      const badge = document.getElementById('cal-status-badge');
+      if (badge) {
+        badge.textContent = 'SAVING TO NVS...';
+        badge.className = 'status-pill-outline pill-yellow-outline';
+      }
+      cmds.forEach((cmd, idx) => {
+        setTimeout(() => this.dispatchBenchCommand(cmd), idx * 30);
+      });
+      syncAimToPi();
+    };
+    const aimStageCmds = () => [
+      `cal stage tilt_home ${Math.round(getNum('cal-in-tilt-home', 100))}`,
+      `cal stage tilt_min ${Math.round(getNum('cal-in-tilt-min', 55))}`,
+      `cal stage tilt_max ${Math.round(getNum('cal-in-tilt-max', 135))}`,
+      `cal stage opt_center_y ${getNum('cal-in-opt-y', 0.50)}`,
+      `cal stage tilt_invert ${isChecked('cal-in-tilt-inv') ? 1 : 0}`,
+    ];
+
     const btnImu = document.getElementById('btn-cal-imu');
     if (btnImu) {
       btnImu.addEventListener('click', () => {
@@ -4186,26 +4320,80 @@ class UIController {
     const btnSave = document.getElementById('btn-cal-save');
     if (btnSave) {
       btnSave.addEventListener('click', () => {
-        const getNum = (id, def) => {
-          const el = document.getElementById(id);
-          return el ? (parseFloat(el.value) || def) : def;
-        };
-        this.dispatchBenchCommand(`cal set us_front_offset ${getNum('cal-in-us-front', 0.0)}`);
-        this.dispatchBenchCommand(`cal set us_left_offset ${getNum('cal-in-us-left', 0.0)}`);
-        this.dispatchBenchCommand(`cal set us_right_offset ${getNum('cal-in-us-right', 0.0)}`);
-        this.dispatchBenchCommand(`cal set obstacle_front_cm ${getNum('cal-in-obs-front', 25.0)}`);
-        this.dispatchBenchCommand(`cal set tilt_home ${getNum('cal-in-tilt-home', 90)}`);
-        this.dispatchBenchCommand(`cal set trigger_engaged ${getNum('cal-in-trig-eng', 90)}`);
-        this.dispatchBenchCommand(`cal set motor_left_trim ${getNum('cal-in-m-left', 1.0)}`);
-        this.dispatchBenchCommand(`cal set motor_right_trim ${getNum('cal-in-m-right', 1.0)}`);
-        this.dispatchBenchCommand('cal save');
-        const badge = document.getElementById('cal-status-badge');
-        if (badge) {
-          badge.textContent = 'SAVING TO NVS...';
-          badge.className = 'status-pill-outline pill-yellow-outline';
-        }
+        const cmds = [
+          `cal stage us_front_offset ${getNum('cal-in-us-front', 0.0)}`,
+          `cal stage us_left_offset ${getNum('cal-in-us-left', 0.0)}`,
+          `cal stage us_right_offset ${getNum('cal-in-us-right', 0.0)}`,
+          `cal stage obstacle_front_cm ${getNum('cal-in-obs-front', 25.0)}`,
+          `cal stage trigger_engaged ${getNum('cal-in-trig-eng', -40)}`,
+          `cal stage motor_left_trim ${getNum('cal-in-m-left', 1.0)}`,
+          `cal stage motor_right_trim ${getNum('cal-in-m-right', 1.0)}`,
+          ...aimStageCmds(),
+          'cal save'
+        ];
+        stageCommandsAndSave(cmds);
       });
     }
+
+    const btnSaveAim = document.getElementById('btn-cal-save-aim');
+    if (btnSaveAim) {
+      btnSaveAim.addEventListener('click', () => {
+        stageCommandsAndSave([...aimStageCmds(), 'cal save']);
+      });
+    }
+
+    // Aim jog & live capture/test helpers
+    document.getElementById('btn-cal-jog-up')?.addEventListener('click', () => {
+      const inv = isChecked('cal-in-tilt-inv');
+      const next = Math.max(20, Math.min(165, Math.round((this.latestTiltDeg ?? getNum('cal-in-tilt-home', 100)) + (inv ? 5 : -5))));
+      this.latestTiltDeg = next;
+      this.dispatchBenchCommand(`tilt ${next}`);
+    });
+    document.getElementById('btn-cal-jog-down')?.addEventListener('click', () => {
+      const inv = isChecked('cal-in-tilt-inv');
+      const next = Math.max(20, Math.min(165, Math.round((this.latestTiltDeg ?? getNum('cal-in-tilt-home', 100)) + (inv ? -5 : 5))));
+      this.latestTiltDeg = next;
+      this.dispatchBenchCommand(`tilt ${next}`);
+    });
+    document.getElementById('btn-cal-jog-center')?.addEventListener('click', () => {
+      const ang = Math.max(20, Math.min(165, Math.round(getNum('cal-in-tilt-home', 100))));
+      this.latestTiltDeg = ang;
+      this.dispatchBenchCommand(`tilt ${ang}`);
+    });
+
+    document.querySelectorAll('.cal-aim-preview').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-target');
+        const ang = Math.max(20, Math.min(165, Math.round(getNum(targetId, 100))));
+        this.latestTiltDeg = ang;
+        this.dispatchBenchCommand(`tilt ${ang}`);
+      });
+    });
+
+    document.querySelectorAll('.cal-aim-capture').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-target');
+        const el = targetId ? document.getElementById(targetId) : null;
+        if (el) {
+          el.value = Math.round(this.latestTiltDeg !== undefined ? this.latestTiltDeg : getNum('cal-in-tilt-home', 100));
+        }
+      });
+    });
+
+    fetch('/api/camera_cal', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((c) => {
+        if (c && c.ok) {
+          this.updateCalibrationUI({
+            tilt_home: (c.esp32_cal && c.esp32_cal.tilt_home !== undefined) ? c.esp32_cal.tilt_home : c.tilt_home,
+            tilt_min: (c.esp32_cal && c.esp32_cal.tilt_min !== undefined) ? c.esp32_cal.tilt_min : c.tilt_min,
+            tilt_max: (c.esp32_cal && c.esp32_cal.tilt_max !== undefined) ? c.esp32_cal.tilt_max : c.tilt_max,
+            opt_center_y: (c.esp32_cal && c.esp32_cal.opt_center_y !== undefined) ? c.esp32_cal.opt_center_y : c.opt_center_y,
+            tilt_invert: (c.esp32_cal && c.esp32_cal.tilt_invert !== undefined) ? c.esp32_cal.tilt_invert : c.tilt_invert,
+          });
+        }
+      })
+      .catch(() => {});
 
     const btnRefresh = document.getElementById('btn-cal-refresh');
     if (btnRefresh) {
@@ -4227,7 +4415,7 @@ class UIController {
   updateCalibrationUI(data) {
     const setVal = (id, val) => {
       const el = document.getElementById(id);
-      if (el && val !== undefined) el.value = val;
+      if (el && val !== undefined && document.activeElement !== el) el.value = val;
     };
     const setText = (id, txt) => {
       const el = document.getElementById(id);
@@ -4239,6 +4427,13 @@ class UIController {
     setVal('cal-in-us-right', data.us_right_offset);
     setVal('cal-in-obs-front', data.obstacle_front_cm);
     setVal('cal-in-tilt-home', data.tilt_home);
+    setVal('cal-in-tilt-min', data.tilt_min);
+    setVal('cal-in-tilt-max', data.tilt_max);
+    setVal('cal-in-opt-y', data.opt_center_y);
+    const invEl = document.getElementById('cal-in-tilt-inv');
+    if (invEl && data.tilt_invert !== undefined && document.activeElement !== invEl) {
+      invEl.checked = Boolean(data.tilt_invert);
+    }
     setVal('cal-in-trig-eng', data.trigger_engaged);
     setVal('cal-in-m-left', data.motor_left_trim);
     setVal('cal-in-m-right', data.motor_right_trim);

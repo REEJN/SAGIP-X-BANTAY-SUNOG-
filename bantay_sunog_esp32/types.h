@@ -51,6 +51,7 @@ inline const char* robotStateToString(RobotState state) {
 enum VisionEvent {
     EVENT_NONE = 0,
     EVENT_FIRE_CONFIRMED,
+    EVENT_FIRE_HOLD,
     EVENT_FIRE_CANDIDATE,
     EVENT_NO_FIRE,
     EVENT_FIRE_LOST,

@@ -508,17 +508,18 @@ class UltrasonicMapper {
       if (this.breadcrumbs.length > this.maxBreadcrumbs) this.breadcrumbs.shift();
     }
 
-    // Project 3 Ultrasonic Beams into Occupancy Grid & Point Cloud
+    // Project 3 Ultrasonic Beams from hexagonal chassis faces (300x260mm, 150mm side -> 0.13m apothem, 0° / ±60°)
+    const hexApothemM = 0.13;
     const beams = [
-      { dist: Number(distF), angle: yawRad },                  // Front (0 deg)
-      { dist: Number(distL), angle: yawRad - Math.PI / 4.0 },  // Left (-45 deg)
-      { dist: Number(distR), angle: yawRad + Math.PI / 4.0 }   // Right (+45 deg)
+      { dist: Number(distF), angle: yawRad },                  // Front face (0 deg)
+      { dist: Number(distL), angle: yawRad - Math.PI / 3.0 },  // Front-left face (-60 deg)
+      { dist: Number(distR), angle: yawRad + Math.PI / 3.0 }   // Front-right face (+60 deg)
     ];
 
     beams.forEach(b => {
       const d = b.dist;
       if (d > 4.0 && d < 280.0) {
-        const dMeters = d / 100.0;
+        const dMeters = (d / 100.0) + hexApothemM;
         const hitX = this.physicalPose.x + dMeters * Math.sin(b.angle);
         const hitZ = this.physicalPose.z + dMeters * Math.cos(b.angle);
 

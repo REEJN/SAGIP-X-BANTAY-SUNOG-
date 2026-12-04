@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAGIP-X — Variant B (Swiss Fire-Dispatch 2x5 ft Tarpaulin)</title>
+  <style>
+    @page {
+      size: 24in 60in;
+      margin: 0;
+    }
+
+    @media print {
+      html {
+        zoom: 1.92;
+      }
+    }
+
+    :root {
+      --paper: #fbf7f0;
+      --cream: #fffaf0;
+      --white: #ffffff;
+      --slate: #1b2028;
+      --slate-soft: #262d38;
+      --red: #c81d25;
+      --red-dark: #991b1b;
+      --orange: #ea580c;
+      --yellow: #facc15;
+      --yellow-pale: #fff4d6;
+      --ink: #1b2028;
+      --ink-muted: #4b5563;
+      --line: #d6c8b6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    html, body {
+      width: 1200px;
+      height: 3000px;
+      overflow: hidden;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Lato", "Noto Sans", "Liberation Sans", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .f-cond {
+      font-family: "Nimbus Sans Narrow", "DejaVu Sans Condensed", "Liberation Sans Narrow", sans-serif;
+      text-transform: uppercase;
+      letter-spacing: -0.3px;
+    }
+
+    .f-mono {
+      font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+    }
+
+    /* Full 2x5 ft Canvas (1200x3000 CSS px @3x = 3600x9000 px / 24x60 in) */
+    .poster {
+      position: relative;
+      width: 1200px;
+      height: 3000px;
+      background-color: var(--paper);
+      background-image: url("assets/png/b_poster_bg.png");
+      background-size: 1200px 3000px;
+      background-repeat: no-repeat;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 0 36px 0 36px;
+    }
+
+    /* ============================================================
+       1. TOP INSTITUTIONAL DISPATCH RULE
+       ============================================================ */
+    .top-rule {
+      margin: 0 -36px;
+      height: 68px;
+      background: var(--white);
+      border-top: 9px solid var(--red);
+      border-bottom: 4px solid var(--slate);
+      padding: 0 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tr-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .tr-tag {
+      background: var(--red);
+      color: var(--white);
+      font-size: 13px;
+      font-weight: 900;
+      padding: 5px 12px;
+      letter-spacing: 0.8px;
+    }
+
+    .tr-inst {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--slate);
+      letter-spacing: 0.2px;
+    }
+
+    .tr-inst span {
+      color: var(--orange);
+      font-weight: 800;
+    }
+
+    .tr-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .tr-right img {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+    }
+
+    .tr-group {
+      background: var(--slate);
+      color: var(--yellow);
+      font-size: 16px;
+      font-weight: 900;
+      padding: 5px 14px;
+      letter-spacing: 1px;
+    }
+
+    .tr-exhibit {
+      background: var(--yellow);
+      color: var(--slate);
+      border: 2px solid var(--slate);
+      font-size: 13px;
+      font-weight: 900;
+      padding: 4px 10px;
+      letter-spacing: 0.6px;
+    }
+
+    /* ============================================================
+       2. ASYMMETRIC SPLIT HERO (LEFT CRIMSON / RIGHT STUDIO BAY)
+       ============================================================ */
+    .hero-split {
+      width: 1128px;
+      height: 752px;
+      border: 4px solid var(--slate);
+      display: flex;
+      background: var(--cream);
+      overflow: hidden;
+    }
+
+    .hero-left {
+      width: 472px;
+      background-color: var(--red);
+      background-image: url("assets/png/b_hero_red_art.png");
+      background-size: cover;
+      background-position: center;
+      border-right: 4px solid var(--slate);
+      padding: 22px 24px;
+      color: var(--white);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .hl-kicker {
+      display: inline-block;
+      background: var(--yellow);
+      color: var(--slate);
+      font-size: 13px;
+      font-weight: 900;
+      padding: 5px 12px;
+      letter-spacing: 0.9px;
+      align-self: flex-start;
+    }
+
+    .hl-title {
+      font-size: 102px;
+      font-weight: 900;
+      line-height: 0.92;
+      letter-spacing: -2.5px;
+      color: var(--white);
+      white-space: nowrap;
+      margin-top: 12px;
+    }
+
+    .hl-title span {
+      color: var(--yellow);
+    }
+
+    .hl-sub {
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1.2;
+      color: #fff7ed;
+      margin-top: 12px;
+      padding-bottom: 16px;
+      border-bottom: 3px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .hl-pills {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 6px 0;
+    }
+
+    .hl-pill {
+      background: var(--slate);
+      padding: 11px 14px;
+      border-left: 7px solid var(--yellow);
+    }
+
+    .hl-pill.orange-bar {
+      border-left-color: var(--orange);
+    }
+
+    .hl-pill-top {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      color: var(--yellow);
+    }
+
+    .hl-pill.orange-bar .hl-pill-top {
+      color: #fdba74;
+    }
+
+    .hl-pill-val {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--white);
+      margin-top: 2px;
+    }
+
+    .hl-kpi {
+      background: var(--yellow);
+      color: var(--slate);
+      border: 3px solid var(--slate);
+      padding: 12px 15px;
+    }
+
+    .hl-kpi-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .hl-kpi-num {
+      font-size: 62px;
+      font-weight: 900;
+      line-height: 0.9;
+      color: var(--red-dark);
+    }
+
+    .hl-kpi-meta {
+      font-size: 16px;
+      font-weight: 900;
+      line-height: 1.2;
+      color: var(--slate);
+    }
+
+    .hl-kpi-tag {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 2px solid rgba(27, 32, 40, 0.25);
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--slate);
+    }
+
+    /* Right Hero Apparatus Stage */
+    .hero-right {
+      flex: 1;
+      background-color: var(--cream);
+      background-image: url("assets/png/b_hero_stage_art.png");
+      background-size: cover;
+      background-position: center top;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .hr-stage {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 16px 4px 16px;
+    }
+
+    .hr-stage-badge {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      background: var(--slate);
+      color: var(--yellow);
+      font-size: 12.5px;
+      font-weight: 900;
+      padding: 5px 11px;
+      letter-spacing: 0.7px;
+      z-index: 4;
+    }
+
+    .hr-robot-wrap {
+      position: relative;
+      width: 530px;
+      height: 518px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hr-robot-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* Crisp Numbered Callout Pins around Robot Features */
+    .pin {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--red);
+      color: var(--white);
+      border: 3px solid var(--white);
+      box-shadow: 0 2px 6px rgba(27, 32, 40, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 900;
+      z-index: 5;
+    }
+
+    .pin.alt {
+      background: var(--slate);
+      color: var(--yellow);
+    }
+
+    .pin.org {
+      background: var(--orange);
+      color: var(--white);
+    }
+
+    /* Hardware Key Grid anchored below robot */
+    .hr-key {
+      background: var(--white);
+      border-top: 4px solid var(--slate);
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px 14px;
+    }
+
+    .hk-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .hk-num {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--red);
+      color: var(--white);
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .hk-num.alt { background: var(--slate); color: var(--yellow); }
+    .hk-num.org { background: var(--orange); color: var(--white); }
+
+    .hk-txt h4 {
+      font-size: 14.5px;
+      font-weight: 900;
+      color: var(--slate);
+      line-height: 1.15;
+    }
+
+    .hk-txt p {
+      font-size: 12.8px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      line-height: 1.24;
+      margin-top: 2px;
+    }
+
+    /* ============================================================
+       3. ASYMMETRIC TWO-COLUMN BODY (SLATE RAIL + RESCUE FLOW)
+       ============================================================ */
+    .body-split {
+      width: 1128px;
+      height: 1120px;
+      display: flex;
+      gap: 20px;
+    }
+
+    /* Left Rail: Mission, Objectives & 6-Stage Vertical Spine */
+    .rail-left {
+      width: 416px;
+      background: var(--slate);
+      color: var(--white);
+      border: 4px solid var(--slate);
+      padding: 22px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .sec-kicker {
+      display: inline-block;
+      background: var(--yellow);
+      color: var(--slate);
+      font-size: 13px;
+      font-weight: 900;
+      padding: 4px 10px;
+      letter-spacing: 0.7px;
+      margin-bottom: 10px;
+    }
+
+    .sec-kicker.red {
+      background: var(--red);
+      color: var(--white);
+    }
+
+    .rail-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .rail-head img {
+      width: 102px;
+      height: 102px;
+      flex-shrink: 0;
+      object-fit: contain;
+    }
+
+    .rail-head h2 {
+      font-size: 32px;
+      font-weight: 900;
+      line-height: 1.02;
+      color: var(--white);
+    }
+
+    .rail-head h2 span {
+      color: var(--yellow);
+    }
+
+    .rail-lead {
+      font-size: 16.5px;
+      font-weight: 600;
+      line-height: 1.36;
+      color: #e5e7eb;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 2px solid #374151;
+    }
+
+    .obj-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .obj-row {
+      background: var(--slate-soft);
+      border-left: 6px solid var(--orange);
+      padding: 10px 12px;
+    }
+
+    .obj-row.y { border-left-color: var(--yellow); }
+    .obj-row.r { border-left-color: var(--red); }
+
+    .obj-row h3 {
+      font-size: 16.5px;
+      font-weight: 900;
+      color: var(--yellow);
+      line-height: 1.15;
+    }
+
+    .obj-row p {
+      font-size: 15px;
+      font-weight: 600;
+      color: #f3f4f6;
+      line-height: 1.3;
+      margin-top: 3px;
+    }
+
+    /* Hazard double divider between Objectives and 6-Stage Timeline */
+    .rail-div {
+      height: 6px;
+      background: var(--red);
+      border-bottom: 2px solid var(--yellow);
+      margin: 8px 0;
+    }
+
+    .timeline {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-left: 16px;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 29px;
+      top: 14px;
+      bottom: 14px;
+      width: 3px;
+      background: var(--orange);
+    }
+
+    .tl-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 2;
+    }
+
+    .tl-dot {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--yellow);
+      color: var(--slate);
+      border: 3px solid var(--slate);
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tl-txt h4 {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--white);
+      line-height: 1.15;
+    }
+
+    .tl-txt p {
+      font-size: 13.8px;
+      font-weight: 500;
+      color: #d1d5db;
+      line-height: 1.24;
+      margin-top: 1px;
+    }
+
+    /* Right Main Column: 4-Step Action Strips + Dual-Brain UART Card */
+    .main-right {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .flow-panel {
+      background: var(--white);
+      border: 4px solid var(--slate);
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .fp-banner {
+      background: var(--red);
+      color: var(--white);
+      padding: 13px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 4px solid var(--slate);
+    }
+
+    .fp-banner h2 {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+    }
+
+    .fp-banner span {
+      background: var(--yellow);
+      color: var(--slate);
+      font-size: 13px;
+      font-weight: 900;
+      padding: 4px 10px;
+    }
+
+    .step-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 20px;
+    }
+
+    .step-strip {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 14px;
+      background: var(--cream);
+      border: 2px solid var(--line);
+      border-left: 8px solid var(--orange);
+    }
+
+    .step-strip.red-l { border-left-color: var(--red); }
+    .step-strip.yel-l { border-left-color: var(--yellow); }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 58px;
+      font-size: 54px;
+      font-weight: 900;
+      line-height: 0.9;
+      color: var(--red);
+      text-align: center;
+    }
+
+    .step-art {
+      flex-shrink: 0;
+      width: 112px;
+      height: 112px;
+      background: var(--white);
+      border: 2px solid var(--slate);
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .step-copy h3 {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--slate);
+      line-height: 1.1;
+    }
+
+    .step-tag {
+      display: inline-block;
+      background: var(--slate);
+      color: var(--yellow);
+      font-size: 12px;
+      font-weight: 900;
+      padding: 2px 8px;
+      margin: 4px 0 5px 0;
+    }
+
+    .step-copy p {
+      font-size: 17px;
+      font-weight: 700;
+      color: #374151;
+      line-height: 1.3;
+    }
+
+    /* Dual-Brain ML Card */
+    .dual-panel {
+      height: 296px;
+      background: var(--white);
+      border: 4px solid var(--red);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .dp-head {
+      background: var(--orange);
+      color: var(--white);
+      padding: 10px 18px;
+      border-bottom: 3px solid var(--slate);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .dp-head h2 {
+      font-size: 23px;
+      font-weight: 900;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+
+    .dp-head span {
+      background: var(--slate);
+      color: var(--yellow);
+      font-size: 12px;
+      font-weight: 900;
+      padding: 4px 10px;
+      white-space: nowrap;
+    }
+
+    .dp-body {
+      padding: 10px 16px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .dp-body img {
+      width: 636px;
+      height: 158px;
+      object-fit: contain;
+    }
+
+    .dp-note {
+      width: 100%;
+      background: var(--yellow-pale);
+      border-left: 6px solid var(--red);
+      padding: 7px 12px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--slate);
+      line-height: 1.24;
+    }
+
+    /* ============================================================
+       4. FEATURED MAGAZINE SHOWCASE (BRIGHT FIRE LIVERY STYLE)
+       ============================================================ */
+    .showcase-band {
+      width: 1128px;
+      height: 822px;
+      background: var(--yellow-pale);
+      border: 4px solid var(--slate);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sb-head {
+      background: var(--yellow);
+      border-bottom: 4px solid var(--slate);
+      padding: 13px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sb-head-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sb-num {
+      background: var(--slate);
+      color: var(--yellow);
+      font-size: 24px;
+      font-weight: 900;
+      padding: 3px 12px;
+    }
+
+    .sb-head h2 {
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--slate);
+    }
+
+    .sb-badge {
+      background: var(--red);
+      color: var(--white);
+      border: 2.5px solid var(--slate);
+      font-size: 14px;
+      font-weight: 900;
+      padding: 5px 14px;
+      letter-spacing: 0.9px;
+    }
+
+    .sb-grid {
+      flex: 1;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .sb-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .sb-row.top-spotlight {
+      height: 372px;
+    }
+
+    .sb-row.bot-diagrams {
+      height: 326px;
+    }
+
+    .sb-card {
+      background: var(--white);
+      border: 3px solid var(--slate);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sb-card.featured-frame {
+      background: #1c1917;
+    }
+
+    .sb-img-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      overflow: hidden;
+    }
+
+    .sb-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .sb-cap {
+      background: var(--red);
+      color: var(--white);
+      border-top: 3px solid var(--slate);
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sb-cap.orange { background: var(--orange); }
+    .sb-cap.dark { background: var(--slate); }
+    .sb-cap.light { background: var(--cream); color: var(--slate); }
+
+    .sb-cap h4 {
+      font-size: 17px;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+
+    .sb-cap span {
+      font-size: 12px;
+      font-weight: 900;
+      padding: 2px 7px;
+      background: var(--yellow);
+      color: var(--slate);
+      letter-spacing: 0.4px;
+    }
+
+    /* ============================================================
+       5. VIBRANT CRIMSON + SAFETY YELLOW FOOTER
+       ============================================================ */
+    .footer-band {
+      margin: 0 -36px;
+      height: 148px;
+      background: var(--red);
+      border-top: 8px solid var(--yellow);
+      border-bottom: 10px solid var(--slate);
+      padding: 14px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      color: var(--white);
+    }
+
+    .fb-id {
+      background: var(--white);
+      color: var(--slate);
+      border: 3px solid var(--slate);
+      padding: 10px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 300px;
+    }
+
+    .fb-group {
+      font-size: 42px;
+      font-weight: 900;
+      line-height: 0.92;
+      color: var(--red);
+    }
+
+    .fb-meta {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--slate);
+      margin-top: 4px;
+    }
+
+    .fb-qr {
+      background: var(--white);
+      color: var(--slate);
+      border: 3px solid var(--slate);
+      padding: 7px 14px 7px 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .fb-qr img {
+      width: 92px;
+      height: 92px;
+      display: block;
+    }
+
+    .fb-qr-txt h4 {
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--red);
+      line-height: 1.1;
+    }
+
+    .fb-qr-txt p {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--slate);
+      line-height: 1.28;
+      margin-top: 3px;
+      max-width: 170px;
+    }
+
+    .fb-refs {
+      flex: 1;
+      background: var(--slate);
+      color: #f3f4f6;
+      padding: 10px 14px;
+      border-left: 6px solid var(--yellow);
+    }
+
+    .fb-refs h4 {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--yellow);
+      letter-spacing: 0.7px;
+      margin-bottom: 4px;
+    }
+
+    .fb-refs p {
+      font-size: 12.2px;
+      font-weight: 600;
+      line-height: 1.32;
+    }
+  </style>
+</head>
+<body>
+  <main class="poster">
+    <!-- 1. TOP INSTITUTIONAL DISPATCH RULE -->
+    <header class="top-rule">
+      <div class="tr-left">
+        <span class="tr-tag f-mono">BS COMPUTER ENGINEERING</span>
+        <div class="tr-inst">COLEGIO DE MONTALBAN <span>&bull; Montalban (Rodriguez), Rizal</span></div>
+      </div>
+      <div class="tr-right">
+        <img src="assets/png/cpe_emblem.png" alt="Colegio de Montalban Crest" />
+        <img src="assets/png/sagipx_emblem.png" alt="SAGIP-X Emblem" />
+        <span class="tr-group f-mono">GROUP 4</span>
+        <span class="tr-exhibit f-mono">RESEARCH EXHIBIT</span>
+      </div>
+    </header>
+
+    <!-- 2. ASYMMETRIC SPLIT HERO -->
+    <section class="hero-split">
+      <!-- Left Crimson Editorial Block -->
+      <div class="hero-left">
+        <div>
+          <div class="hl-kicker f-mono">FIRE ROBOTICS PROTOTYPE</div>
+          <div class="hl-title f-cond">SAGIP<span>-X</span></div>
+          <div class="hl-sub">Autonomous Mobile Firefighting Robot</div>
+        </div>
+
+        <div class="hl-pills">
+          <div class="hl-pill">
+            <div class="hl-pill-top f-mono">ML FIRE DETECTION</div>
+            <div class="hl-pill-val">Raspberry Pi 3B + OpenCV Vision</div>
+          </div>
+          <div class="hl-pill orange-bar">
+            <div class="hl-pill-top f-mono">ML NAVIGATION &amp; CONTROL</div>
+            <div class="hl-pill-val">ESP32 + 3&times; Ultrasonic + &plusmn;5&deg; Aim</div>
+          </div>
+        </div>
+
+        <div class="hl-kpi">
+          <div class="hl-kpi-row">
+            <div class="hl-kpi-num f-cond">5,315</div>
+            <div class="hl-kpi-meta">
+              RESIDENTIAL FIRES<br />
+              RECORDED IN 1H 2024<br />
+              <span style="font-size:13px;color:#991b1b;">BFP PHILIPPINES DATA</span>
+            </div>
+          </div>
+          <div class="hl-kpi-tag">Smoke alarms only warn. SAGIP-X locates &amp; suppresses flames.</div>
+        </div>
+      </div>
+
+      <!-- Right Studio Drafting Stage + Numbered Hardware Map -->
+      <div class="hero-right">
+        <div class="hr-stage">
+          <div class="hr-stage-badge f-mono">PROTOTYPE HARDWARE KEY &bull; 1–6</div>
+          <div class="hr-robot-wrap">
+            <img src="assets/png/hero_sagipx_robot.png" alt="SAGIP-X Firefighting Robot" />
+            <!-- Pin 1: USB Camera + Tilt Servo -->
+            <div class="pin alt" style="top: 9%; right: 16%;">1</div>
+            <!-- Pin 2: Class A Canister + Trigger -->
+            <div class="pin" style="top: 15%; left: 10%;">2</div>
+            <!-- Pin 3: 3x Ultrasonic Sensors -->
+            <div class="pin org" style="top: 56%; left: 22%;">3</div>
+            <!-- Pin 4: Pi 3B + ESP32 Brain -->
+            <div class="pin alt" style="top: 36%; right: 10%;">4</div>
+            <!-- Pin 5: IR Flame Sensor & IMU -->
+            <div class="pin org" style="top: 63%; right: 20%;">5</div>
+            <!-- Pin 6: 4WD Drive & 11.1V LiPo -->
+            <div class="pin" style="bottom: 11%; left: 32%;">6</div>
+          </div>
+        </div>
+
+        <div class="hr-key">
+          <div class="hk-item">
+            <div class="hk-num alt">1</div>
+            <div class="hk-txt">
+              <h4>USB Camera &amp; Tilt Servo</h4>
+              <p>Streams live video and aims discharge nozzle.</p>
+            </div>
+          </div>
+          <div class="hk-item">
+            <div class="hk-num">2</div>
+            <div class="hk-txt">
+              <h4>Class A Canister &amp; Trigger</h4>
+              <p>Servo pulls linkage to release suppressant.</p>
+            </div>
+          </div>
+          <div class="hk-item">
+            <div class="hk-num org">3</div>
+            <div class="hk-txt">
+              <h4>3&times; Ultrasonic Sensors</h4>
+              <p>Front, left &amp; right obstacle avoidance scan.</p>
+            </div>
+          </div>
+          <div class="hk-item">
+            <div class="hk-num alt">4</div>
+            <div class="hk-txt">
+              <h4>Pi 3B + ESP32 Brain</h4>
+              <p>ML fire detection (Pi) + ML navigation (ESP32).</p>
+            </div>
+          </div>
+          <div class="hk-item">
+            <div class="hk-num org">5</div>
+            <div class="hk-txt">
+              <h4>IR Flame &amp; IMU Sensor</h4>
+              <p>Heat confirmation &amp; heading stabilization.</p>
+            </div>
+          </div>
+          <div class="hk-item">
+            <div class="hk-num">6</div>
+            <div class="hk-txt">
+              <h4>4WD Base &amp; 11.1V LiPo</h4>
+              <p>High-torque mobile chassis with power rail.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ASYMMETRIC TWO-COLUMN BODY (DISPATCH RAIL + ACTION FLOW) -->
+    <section class="body-split">
+      <!-- Left Rail: Background, Objectives & 6-Stage Vertical Spine -->
+      <aside class="rail-left">
+        <div>
+          <span class="sec-kicker f-mono">01 / WHY &amp; GOALS</span>
+          <div class="rail-head">
+            <img src="assets/png/b_draw_fire_helmet.png" alt="Residential Fire Protection Emblem" />
+            <h2 class="f-cond">EARLY HOME<br /><span>FIRE RESPONSE</span></h2>
+          </div>
+          <p class="rail-lead">
+            Residential alarms alert residents but cannot fight flames. SAGIP-X pairs dual-controller ML vision with affordable reactive navigation—built without costly LiDAR.
+          </p>
+          <div class="obj-stack">
+            <div class="obj-row y">
+              <h3 class="f-cond">1. INTEGRATE 4WD ROBOT</h3>
+              <p>Combine camera, 3&times; ultrasonic, IR flame, IMU &amp; servo actuators in one compact unit.</p>
+            </div>
+            <div class="obj-row">
+              <h3 class="f-cond">2. DETECT &amp; NAVIGATE</h3>
+              <p>Spot indoor flames with Pi ML and dodge furniture using ESP32 ultrasonic sensing.</p>
+            </div>
+            <div class="obj-row r">
+              <h3 class="f-cond">3. AIM &plusmn;5&deg; &amp; SUPPRESS</h3>
+              <p>Lock onto fire within &plusmn;5&deg; alignment and trigger Class A discharge safely.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="rail-div"></div>
+
+        <div>
+          <span class="sec-kicker red f-mono">02 / SIX-STAGE DEVELOPMENT</span>
+          <div class="timeline">
+            <div class="tl-item">
+              <div class="tl-dot f-mono">1</div>
+              <div class="tl-txt">
+                <h4>Requirements Analysis</h4>
+                <p>Define residential fire scope &amp; dual-MCU specs.</p>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot f-mono">2</div>
+              <div class="tl-txt">
+                <h4>Hardware Design</h4>
+                <p>Fabricate 4WD chassis, nozzle mount &amp; sensor bays.</p>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot f-mono">3</div>
+              <div class="tl-txt">
+                <h4>Software &amp; Firmware</h4>
+                <p>Build Pi 3B ML fire vision &amp; ESP32 motor logic.</p>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot f-mono">4</div>
+              <div class="tl-txt">
+                <h4>Assembly &amp; Calibration</h4>
+                <p>Wire UART comms, LiPo rails &amp; &plusmn;5&deg; servo trim.</p>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot f-mono">5</div>
+              <div class="tl-txt">
+                <h4>System Testing</h4>
+                <p>Verify ML flame lock, obstacle steering &amp; IR check.</p>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot f-mono">6</div>
+              <div class="tl-txt">
+                <h4>Validation &amp; Refinement</h4>
+                <p>Tune sensor agreement interlock &amp; spray response.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Main Column: 4-Step Rescue Chain + Dual-Brain UART Card -->
+      <div class="main-right">
+        <div class="flow-panel">
+          <div class="fp-banner">
+            <h2 class="f-cond">03 / HOW SAGIP-X WORKS</h2>
+            <span class="f-mono">4-STEP AUTONOMOUS LOOP</span>
+          </div>
+          <div class="step-list">
+            <div class="step-strip red-l">
+              <div class="step-num f-cond">01</div>
+              <div class="step-art">
+                <img src="assets/png/draw_vision.png" alt="ML Fire Detection Drawing" />
+              </div>
+              <div class="step-copy">
+                <h3 class="f-cond">ML FIRE DETECTION</h3>
+                <div class="step-tag f-mono">RASPBERRY PI 3B + OPENCV</div>
+                <p>USB camera captures room video; ML confirms real flame regions and sends target coordinates.</p>
+              </div>
+            </div>
+
+            <div class="step-strip">
+              <div class="step-num f-cond">02</div>
+              <div class="step-art">
+                <img src="assets/png/draw_nav.png" alt="ML Navigation Drawing" />
+              </div>
+              <div class="step-copy">
+                <h3 class="f-cond">ML OBSTACLE NAVIGATION</h3>
+                <div class="step-tag f-mono">ESP32 + 3&times; HC-SR04</div>
+                <p>ESP32 drives the 4WD base forward while front, left &amp; right ultrasonic sensors dodge obstacles.</p>
+              </div>
+            </div>
+
+            <div class="step-strip yel-l">
+              <div class="step-num f-cond">03</div>
+              <div class="step-art">
+                <img src="assets/png/draw_aim.png" alt="Auto-Aim Standoff Drawing" />
+              </div>
+              <div class="step-copy">
+                <h3 class="f-cond">&plusmn;5&deg; TARGET ALIGNMENT</h3>
+                <div class="step-tag f-mono">CHASSIS PAN + TILT SERVO</div>
+                <p>Halts at safe standoff and steers turret heading and vertical nozzle within &plusmn;5&deg; of flame center.</p>
+              </div>
+            </div>
+
+            <div class="step-strip red-l">
+              <div class="step-num f-cond">04</div>
+              <div class="step-art">
+                <img src="assets/png/draw_suppress.png" alt="Fire Suppression Trigger Drawing" />
+              </div>
+              <div class="step-copy">
+                <h3 class="f-cond">INTERLOCKED SUPPRESSION</h3>
+                <div class="step-tag f-mono">IR CONFIRM + MG996R SERVO</div>
+                <p>Secondary IR sensor confirms flame heat before MG996R pulls the Class A extinguisher lever.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dual-panel">
+          <div class="dp-head">
+            <h2 class="f-cond">04 / DUAL-CONTROLLER ML ENGINE</h2>
+            <span class="f-mono">WIRED UART LINK</span>
+          </div>
+          <div class="dp-body">
+            <img src="assets/png/b_draw_uart_flow.png" alt="Raspberry Pi 3B to ESP32 Wired UART Architecture" />
+            <div class="dp-note">
+              Vision runs cleanly on Raspberry Pi 3B while ESP32 executes deterministic navigation, &plusmn;5&deg; servo aim &amp; trigger safety.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. FEATURED SHOWCASE (BRIGHT FIRE LIVERY MAGAZINE SPREAD) -->
+    <section class="showcase-band">
+      <div class="sb-head">
+        <div class="sb-head-left">
+          <div class="sb-num f-mono">05</div>
+          <h2 class="f-cond">SYSTEM ARCHITECTURE, 3D MODEL &amp; SHOWCASE</h2>
+        </div>
+        <div class="sb-badge f-mono">FEATURED HIGHLIGHT</div>
+      </div>
+
+      <div class="sb-grid">
+        <!-- Row 1: 3D CAD Exterior, 3D Internal Cutaway & Built Hardware -->
+        <div class="sb-row top-spotlight">
+          <div class="sb-card featured-frame">
+            <div class="sb-img-wrap">
+              <img src="assets/png/cad_model_exterior.png" alt="SAGIP-X 3D Prototype Model" />
+            </div>
+            <div class="sb-cap">
+              <h4>3D Prototype Model</h4>
+              <span class="f-mono">EXTERIOR CAD</span>
+            </div>
+          </div>
+
+          <div class="sb-card featured-frame">
+            <div class="sb-img-wrap">
+              <img src="assets/png/cad_model_internal.png" alt="SAGIP-X 3D Internal Cutaway" />
+            </div>
+            <div class="sb-cap orange">
+              <h4>3D Internal Cutaway</h4>
+              <span class="f-mono">PI 3B &bull; ESP32</span>
+            </div>
+          </div>
+
+          <div class="sb-card featured-frame">
+            <div class="sb-img-wrap">
+              <img src="assets/png/real_prototype_framed.png" alt="SAGIP-X Built Physical Hardware" />
+            </div>
+            <div class="sb-cap dark">
+              <h4>Physical Hardware</h4>
+              <span class="f-mono">BUILT UNIT</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Crisp White Engineering Blueprints -->
+        <div class="sb-row bot-diagrams">
+          <div class="sb-card">
+            <div class="sb-img-wrap">
+              <img src="assets/png/proof_system_arch.png" alt="Dual-Tier System Architecture Diagram" />
+            </div>
+            <div class="sb-cap light">
+              <h4>Dual-Tier Architecture</h4>
+              <span class="f-mono">UART &amp; POWER</span>
+            </div>
+          </div>
+
+          <div class="sb-card">
+            <div class="sb-img-wrap">
+              <img src="assets/png/proof_system_block.png" alt="System Block Diagram" />
+            </div>
+            <div class="sb-cap light">
+              <h4>System Block Diagram</h4>
+              <span class="f-mono">INPUT &bull; OUTPUT</span>
+            </div>
+          </div>
+
+          <div class="sb-card">
+            <div class="sb-img-wrap">
+              <img src="assets/png/proof_control_loop.png" alt="Target Control & Interlock Loop" />
+            </div>
+            <div class="sb-cap light">
+              <h4>Target Control Loop</h4>
+              <span class="f-mono">AIM &amp; TRIGGER</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. VIBRANT CRIMSON & SAFETY YELLOW FOOTER -->
+    <footer class="footer-band">
+      <div class="fb-id">
+        <div class="fb-group f-cond">GROUP 4</div>
+        <div class="fb-meta">BS Computer Engineering &bull; Colegio de Montalban<br />Montalban (Rodriguez), Rizal</div>
+      </div>
+
+      <div class="fb-qr">
+        <img src="assets/png/qr_paper.png" alt="Scan Full SAGIP-X Research Paper" />
+        <div class="fb-qr-txt">
+          <h4 class="f-cond">SCAN FULL PAPER</h4>
+          <p>Open complete SAGIP-X research document.</p>
+        </div>
+      </div>
+
+      <div class="fb-refs">
+        <h4 class="f-mono">KEY REFERENCES</h4>
+        <p>
+          [1] Bureau of Fire Protection (2024) &mdash; 5,315 PH Residential Fire Incidents (1H 2024).<br />
+          [2] ISO 8373:2021, ISO 7240-1:2025 &amp; ISO 12100:2010 Robotics &amp; Fire Standards.<br />
+          [3] OSHA &amp; USFA &mdash; Fire Safety &amp; Suppression Guides. [4] Rubio (2019); Sun (2023); Jindal (2021).
+        </p>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

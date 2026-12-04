@@ -27,8 +27,11 @@ public:
     // Tilt Servo (Pitch Gimbal)
     // -------------------------------------------------------------------------
     void setAngle(int angleDeg);
+    void stepTiltUp(int stepDeg = 10);
+    void stepTiltDown(int stepDeg = 10);
     bool adjustPitch(float targetY);
     void updateSearchSweep();
+    void updateLocalSweep(int centerAngle, int halfSpanDeg, uint32_t intervalMs = 65);
     void home();
     int getAngle() const { return _currentAngle; }
 
@@ -47,7 +50,10 @@ private:
     int _currentAngle;
     int _sweepDirection;
     uint32_t _lastSweepMs;
+    uint32_t _lastPitchAdjustMs;
 
     bool _triggerActive;
     uint32_t _triggerStartTimeMs;
+
+    void _stepSweep(int minAngle, int maxAngle, uint32_t intervalMs, int stepDeg);
 };

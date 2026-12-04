@@ -1,0 +1,129 @@
+{
+  "generator": "bantay_sunog.training.synthetic_fire_dataset",
+  "image_size": [
+    640,
+    360
+  ],
+  "model_input_size": [
+    300,
+    300
+  ],
+  "labels": [
+    "fire"
+  ],
+  "noise_profile": {
+    "name": "calibrated_neg_00016",
+    "luma_noise_std": [
+      2.5,
+      12.0
+    ],
+    "chroma_noise_std": [
+      2.0,
+      7.5
+    ],
+    "shot_noise_scale": [
+      0.35,
+      1.15
+    ],
+    "row_banding_std": [
+      0.35,
+      2.5
+    ],
+    "jpeg_quality": [
+      36,
+      76
+    ],
+    "sharpen_amount": [
+      0.2,
+      0.78
+    ],
+    "blur_sigma": [
+      0.0,
+      1.05
+    ],
+    "motion_blur_prob": 0.25,
+    "motion_kernel_range": [
+      3,
+      7
+    ],
+    "gamma_range": [
+      0.74,
+      1.32
+    ],
+    "vignette_strength": [
+      0.35,
+      0.64
+    ],
+    "wb_shift_range": [
+      -8.0,
+      8.0
+    ],
+    "chroma_subsample_prob": 0.65,
+    "barrel_k1": [
+      0.15,
+      0.36
+    ],
+    "bg_saturation_scale": [
+      0.18,
+      0.55
+    ],
+    "shadow_lift": [
+      4.0,
+      18.0
+    ],
+    "contrast_range": [
+      0.82,
+      1.28
+    ],
+    "frame_sat_jitter": [
+      0.55,
+      1.4
+    ]
+  },
+  "negative_ratio": 0.25,
+  "seed": 42,
+  "calibration_samples": 200,
+  "splits": {
+    "train": {
+      "images": 1320,
+      "positive_images": 974,
+      "negative_images": 346,
+      "total_boxes": 1329,
+      "style_counts": {
+        "candle_small": 594,
+        "pan_or_trash_fire": 371,
+        "printed_target": 120,
+        "spread_blaze": 176
+      },
+      "real_images": 120
+    },
+    "val": {
+      "images": 206,
+      "positive_images": 156,
+      "negative_images": 50,
+      "total_boxes": 205,
+      "style_counts": {
+        "candle_small": 94,
+        "pan_or_trash_fire": 56,
+        "spread_blaze": 22,
+        "printed_target": 18
+      },
+      "real_images": 26
+    },
+    "test": {
+      "images": 206,
+      "positive_images": 157,
+      "negative_images": 49,
+      "total_boxes": 205,
+      "style_counts": {
+        "candle_small": 96,
+        "pan_or_trash_fire": 48,
+        "spread_blaze": 30,
+        "printed_target": 16
+      },
+      "real_images": 26
+    }
+  },
+  "real_positive_images": 98,
+  "real_negative_images": 74
+}

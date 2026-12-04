@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAGIP-X — 2x5 ft Firefighter Research Exhibit Tarpaulin</title>
+  <style>
+    @page {
+      size: 24in 60in;
+      margin: 0;
+    }
+
+    @media print {
+      html {
+        zoom: 1.92;
+      }
+    }
+
+    :root {
+      --bg-warm: #fff8f0;
+      --white: #ffffff;
+      --cream: #fffcf7;
+      --charcoal: #1c110f;
+      --charcoal-mid: #2b1a17;
+      --ink: #1c110f;
+      --ink-soft: #432f2a;
+      --red: #d62828;
+      --red-dark: #991b1b;
+      --orange: #ea580c;
+      --amber: #f59e0b;
+      --yellow: #facc15;
+      --border: #e5d1be;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    html, body {
+      width: 1200px;
+      height: 3000px;
+      overflow: hidden;
+      background: var(--bg-warm);
+      color: var(--ink);
+      font-family: "Lato", "Noto Sans", "Liberation Sans", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Full 2x5 ft Exhibit Canvas (1200x3000 logical px @3x = 3600x9000 px / 24x60 in) */
+    .poster {
+      position: relative;
+      width: 1200px;
+      height: 3000px;
+      background-color: var(--bg-warm);
+      background-image: url("assets/png/poster_bg_fire.png");
+      background-size: 1200px 3000px;
+      background-position: center top;
+      background-repeat: no-repeat;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 0 36px 26px 36px;
+    }
+
+    /* ============================================================
+       MASTHEAD + DESIGNED FIREFIGHTER HEADER BANNER
+       ============================================================ */
+    .top-band {
+      margin: 0 -36px;
+    }
+
+    .masthead {
+      margin: 0;
+      background: var(--red-dark);
+      color: var(--white);
+      padding: 13px 36px;
+      border-top: 8px solid var(--yellow);
+      border-bottom: 4px solid var(--orange);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mh-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mh-badge {
+      background: var(--yellow);
+      color: var(--charcoal);
+      font-size: 15px;
+      font-weight: 900;
+      padding: 5px 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .mh-text {
+      font-size: 16.5px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+    }
+
+    .mh-inst {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--white);
+      color: var(--ink);
+      padding: 6px 16px;
+      border-radius: 6px;
+      border: 2px solid var(--yellow);
+    }
+
+    .mh-inst img {
+      height: 40px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .mh-inst-txt { line-height: 1.15; }
+    .mh-inst-top { font-size: 13.5px; font-weight: 900; text-transform: uppercase; }
+    .mh-inst-sub { font-size: 12px; font-weight: 800; color: var(--red); }
+    .mh-div { width: 2px; height: 28px; background: var(--border); }
+
+    /* Illustrated Header Banner using header_fire_art.png */
+    .hero-header {
+      margin: 0;
+      position: relative;
+      background-color: var(--charcoal);
+      background-image: url("assets/png/header_fire_art.png");
+      background-size: cover;
+      background-position: right center;
+      color: var(--white);
+      padding: 20px 36px 20px 36px;
+      border-bottom: 6px solid var(--red);
+    }
+
+    .hero-header-inner {
+      max-width: 645px;
+    }
+
+    .hero-kicker {
+      display: inline-block;
+      background: var(--red);
+      color: var(--yellow);
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-left: 6px solid var(--yellow);
+      margin-bottom: 10px;
+    }
+
+    .hero-title {
+      font-size: 158px;
+      font-weight: 900;
+      line-height: 0.86;
+      letter-spacing: -3px;
+      color: var(--white);
+      margin-bottom: 10px;
+    }
+
+    .hero-title span {
+      color: var(--yellow);
+    }
+
+    .hero-sub {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.28;
+      color: #fff3d6;
+    }
+
+    .hero-sub strong {
+      color: var(--yellow);
+    }
+
+    /* ============================================================
+       HERO ROBOT STAGE + 6 LARGE CALLOUTS
+       ============================================================ */
+    .robot-stage {
+      position: relative;
+      width: 1128px;
+      height: 530px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 3px solid var(--red);
+      border-top: 7px solid var(--orange);
+    }
+
+    .stage-ribbon {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--red);
+      color: var(--white);
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      padding: 5px 22px;
+      z-index: 5;
+    }
+
+    .robot-cutout {
+      position: absolute;
+      left: 326px;
+      top: 38px;
+      width: 476px;
+      height: 468px;
+      object-fit: contain;
+      z-index: 3;
+    }
+
+    .callout-svg {
+      position: absolute;
+      inset: 0;
+      width: 1128px;
+      height: 530px;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .callout {
+      position: absolute;
+      width: 292px;
+      background: var(--cream);
+      border: 2px solid var(--charcoal);
+      border-left: 8px solid var(--red);
+      padding: 12px 14px;
+      z-index: 5;
+    }
+
+    .callout.orange { border-left-color: var(--orange); }
+    .callout.yellow { border-left-color: var(--amber); }
+
+    .c-t {
+      font-size: 18.5px;
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1.15;
+      margin-bottom: 4px;
+    }
+
+    .c-d {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      line-height: 1.24;
+    }
+
+    .c-l1 { left: 16px; top: 38px; }
+    .c-l2 { left: 16px; top: 202px; }
+    .c-l3 { left: 16px; top: 366px; }
+
+    .c-r1 { right: 16px; top: 38px; }
+    .c-r2 { right: 16px; top: 202px; }
+    .c-r3 { right: 16px; top: 366px; }
+
+    /* ============================================================
+       SHARED SECTION HEADERS (LARGE & SCANNABLE)
+       ============================================================ */
+    .sec-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 11px;
+      border-bottom: 3.5px solid var(--charcoal);
+      padding-bottom: 6px;
+    }
+
+    .sec-num {
+      background: var(--red);
+      color: var(--white);
+      font-size: 22px;
+      font-weight: 900;
+      padding: 4px 13px;
+    }
+
+    .sec-num.orange { background: var(--orange); }
+    .sec-num.yellow { background: var(--yellow); color: var(--charcoal); }
+
+    .sec-title {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--charcoal);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .card-white {
+      background: rgba(255, 255, 255, 0.96);
+      border: 2px solid var(--border);
+      border-top: 6px solid var(--red);
+      padding: 15px 18px;
+    }
+
+    .card-white.orange { border-top-color: var(--orange); }
+
+    .card-with-draw {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .card-draw {
+      width: 112px;
+      height: 112px;
+      flex-shrink: 0;
+      object-fit: contain;
+    }
+
+    .big-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .bl-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 17.5px;
+      line-height: 1.28;
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+
+    .bl-item strong {
+      color: var(--ink);
+      font-weight: 900;
+    }
+
+    .bl-tag {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      background: var(--red);
+      color: var(--white);
+      font-size: 15px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .bl-tag.orange { background: var(--orange); }
+
+    /* ============================================================
+       03. SIX-STAGE DEVELOPMENT
+       ============================================================ */
+    .stages-6 {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+
+    .stage-pill {
+      background: rgba(255, 255, 255, 0.96);
+      border: 2px solid var(--border);
+      border-top: 6px solid var(--red);
+      padding: 11px 12px;
+    }
+
+    .stage-pill.orange { border-top-color: var(--orange); }
+    .stage-pill.yellow { border-top-color: var(--amber); }
+
+    .sp-num {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--red);
+      line-height: 1.0;
+      margin-bottom: 4px;
+    }
+
+    .stage-pill.orange .sp-num { color: var(--orange); }
+    .stage-pill.yellow .sp-num { color: #b45309; }
+
+    .sp-txt {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1.18;
+    }
+
+    /* ============================================================
+       04. DUAL-CONTROLLER ML INTELLIGENCE (RASPBERRY PI & ESP32)
+       ============================================================ */
+    .ml-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .ml-card {
+      background: var(--white);
+      border: 2px solid var(--charcoal);
+      border-left: 10px solid var(--red);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .ml-card.orange { border-left-color: var(--orange); }
+
+    .ml-badge-col {
+      background: var(--red);
+      color: var(--white);
+      padding: 10px 14px;
+      text-align: center;
+      min-width: 132px;
+      flex-shrink: 0;
+    }
+
+    .ml-card.orange .ml-badge-col {
+      background: var(--orange);
+    }
+
+    .ml-chip {
+      font-size: 12.5px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--yellow);
+    }
+
+    .ml-board {
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1.1;
+      margin-top: 2px;
+    }
+
+    .ml-txt-h {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .ml-txt-d {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      line-height: 1.28;
+    }
+
+    /* ============================================================
+       05. HOW IT WORKS (4 ILLUSTRATED VECTOR DRAWING CARDS)
+       ============================================================ */
+    .flow-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .flow-card {
+      background: rgba(255, 255, 255, 0.97);
+      border: 2px solid var(--charcoal);
+      border-top: 7px solid var(--orange);
+      padding: 12px 14px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .flow-card.fire { border-top-color: var(--red); }
+
+    .fc-step {
+      display: inline-block;
+      background: var(--charcoal);
+      color: var(--yellow);
+      font-size: 13px;
+      font-weight: 900;
+      padding: 3px 11px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      align-self: flex-start;
+    }
+
+    .flow-card.fire .fc-step {
+      background: var(--red);
+      color: var(--white);
+    }
+
+    .fc-draw-box {
+      width: 100%;
+      height: 152px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+      padding: 4px;
+    }
+
+    .fc-draw-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .fc-h {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1.15;
+      margin-bottom: 5px;
+    }
+
+    .fc-d {
+      font-size: 16.5px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      line-height: 1.28;
+    }
+
+    /* ============================================================
+       06. FEATURED HIGHLIGHT SHOWCASE
+       ============================================================ */
+    .showcase-band {
+      background: var(--charcoal);
+      color: var(--white);
+      padding: 18px 20px;
+      border-top: 8px solid var(--yellow);
+      border-bottom: 8px solid var(--red);
+    }
+
+    .sc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #442b26;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .sc-head-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .sc-num {
+      background: var(--yellow);
+      color: var(--charcoal);
+      font-size: 24px;
+      font-weight: 900;
+      padding: 4px 14px;
+    }
+
+    .sc-title {
+      font-size: 25px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--white);
+    }
+
+    .sc-tag {
+      background: var(--red);
+      color: var(--white);
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      padding: 7px 16px;
+      text-transform: uppercase;
+      border: 1.5px solid var(--yellow);
+    }
+
+    .sc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .sc-card {
+      background: #281916;
+      border: 2px solid #4d302a;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sc-img {
+      height: 184px;
+      background: var(--white);
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .sc-img.dark {
+      background: #1a100e;
+      padding: 8px;
+    }
+
+    .sc-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .sc-cap {
+      padding: 10px 13px;
+      border-top: 4px solid var(--orange);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sc-cap.red { border-top-color: var(--red); }
+    .sc-cap.yellow { border-top-color: var(--yellow); }
+
+    .sc-cap-t {
+      font-size: 16.5px;
+      font-weight: 900;
+      color: var(--white);
+    }
+
+    .sc-cap-s {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: var(--yellow);
+      text-transform: uppercase;
+    }
+
+    /* ============================================================
+       FOOTER (GROUP 4 + QR + REFERENCES)
+       ============================================================ */
+    .footer {
+      margin: 0 -36px -26px -36px;
+      background: var(--charcoal);
+      color: var(--white);
+      padding: 18px 36px 22px 36px;
+      border-top: 6px solid var(--orange);
+      display: grid;
+      grid-template-columns: 0.95fr 0.85fr 1.20fr;
+      gap: 22px;
+      align-items: center;
+    }
+
+    .f-badge {
+      display: inline-block;
+      background: var(--red);
+      color: var(--white);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      padding: 4px 11px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .f-group {
+      font-size: 46px;
+      font-weight: 900;
+      color: var(--yellow);
+      line-height: 0.95;
+      margin-bottom: 6px;
+    }
+
+    .f-meta {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #fde68a;
+      line-height: 1.28;
+    }
+
+    .f-qr-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-left: 2px solid #4d302a;
+      border-right: 2px solid #4d302a;
+      padding: 0 18px;
+    }
+
+    .f-qr-frame {
+      background: var(--white);
+      padding: 5px;
+      border: 2px solid var(--yellow);
+      flex-shrink: 0;
+    }
+
+    .f-qr-frame img {
+      width: 100px;
+      height: 100px;
+      display: block;
+    }
+
+    .f-qr-h {
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--yellow);
+      text-transform: uppercase;
+      line-height: 1.15;
+      margin-bottom: 4px;
+    }
+
+    .f-qr-s {
+      font-size: 14px;
+      font-weight: 600;
+      color: #f5f5f4;
+      line-height: 1.26;
+    }
+
+    .f-ref-h {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--orange);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 5px;
+    }
+
+    .f-ref-list {
+      font-size: 13.2px;
+      color: #e7e5e4;
+      line-height: 1.32;
+      font-weight: 600;
+    }
+
+    .f-ref-list b {
+      color: var(--yellow);
+    }
+  </style>
+</head>
+<body>
+  <div class="poster">
+    <!-- TOP BAND: MASTHEAD + ILLUSTRATED FIREFIGHTER HEADER -->
+    <div class="top-band">
+      <header class="masthead">
+        <div class="mh-left">
+          <span class="mh-badge">Research Exhibit</span>
+          <span class="mh-text">BS Computer Engineering • Colegio de Montalban</span>
+        </div>
+        <div class="mh-inst">
+          <img src="assets/png/cpe_emblem.png" alt="Colegio de Montalban Crest" />
+          <div class="mh-inst-txt">
+            <div class="mh-inst-top">Colegio de Montalban</div>
+            <div class="mh-inst-sub">Montalban (Rodriguez), Rizal</div>
+          </div>
+          <div class="mh-div"></div>
+          <img src="assets/png/sagipx_emblem.png" alt="SAGIP-X Emblem" />
+          <div class="mh-inst-txt">
+            <div class="mh-inst-top">GROUP 4</div>
+            <div class="mh-inst-sub">Fire Robotics Unit</div>
+          </div>
+        </div>
+      </header>
+
+      <section class="hero-header">
+        <div class="hero-header-inner">
+          <div class="hero-kicker">Autonomous Mobile Firefighting Robot</div>
+          <div class="hero-title">SAGIP<span>-X</span></div>
+          <div class="hero-sub">
+            <strong>ML Fire Detection</strong> (Raspberry Pi 3B) &bull;<br />
+            <strong>ML Navigation</strong> (ESP32) &bull; <strong>Auto-Aim Suppression</strong>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- HERO ROBOT STAGE + 6 LARGE CALLOUTS -->
+    <section class="robot-stage">
+      <div class="stage-ribbon">Hardware &amp; Subsystem Overview</div>
+      <img class="robot-cutout" src="assets/png/hero_sagipx_robot.png" alt="SAGIP-X Autonomous Firefighting Robot" />
+
+      <svg class="callout-svg" viewBox="0 0 1128 530" fill="none">
+        <!-- Left 1: Extinguisher & Trigger -> Red Canister (456, 94) -->
+        <polyline points="308,92 380,92 456,94" stroke="#d62828" stroke-width="3" />
+        <circle cx="456" cy="94" r="7" fill="#d62828" stroke="#ffffff" stroke-width="2" />
+
+        <!-- Left 2: 3x Ultrasonic -> Left Ultrasonic Eyes (438, 320) -->
+        <polyline points="308,258 370,258 438,320" stroke="#ea580c" stroke-width="3" />
+        <circle cx="438" cy="320" r="7" fill="#ea580c" stroke="#ffffff" stroke-width="2" />
+
+        <!-- Left 3: 4WD Base & Power -> Lower Chassis (478, 428) -->
+        <polyline points="308,424 395,424 478,428" stroke="#f59e0b" stroke-width="3" />
+        <circle cx="478" cy="428" r="7" fill="#f59e0b" stroke="#1c110f" stroke-width="2" />
+
+        <!-- Right 1: Webcam & Tilt -> Webcam Lens (678, 108) -->
+        <polyline points="820,92 746,92 678,108" stroke="#d62828" stroke-width="3" />
+        <circle cx="678" cy="108" r="7" fill="#d62828" stroke="#ffffff" stroke-width="2" />
+
+        <!-- Right 2: Dual Controllers -> Upper Deck (598, 236) -->
+        <polyline points="820,258 725,258 598,236" stroke="#ea580c" stroke-width="3" />
+        <circle cx="598" cy="236" r="7" fill="#ea580c" stroke="#ffffff" stroke-width="2" />
+
+        <!-- Right 3: IR Sensor & IMU -> Front Sensor Bay (680, 330) -->
+        <polyline points="820,424 745,424 680,330" stroke="#f59e0b" stroke-width="3" />
+        <circle cx="680" cy="330" r="7" fill="#f59e0b" stroke="#1c110f" stroke-width="2" />
+      </svg>
+
+      <div class="callout c-l1">
+        <div class="c-t">Extinguisher &amp; Trigger</div>
+        <div class="c-d">Servo pulls mechanical linkage to spray Class A canister.</div>
+      </div>
+      <div class="callout orange c-l2">
+        <div class="c-t">3× Ultrasonic Sensors</div>
+        <div class="c-d">Scans front, left &amp; right to steer clear of obstacles.</div>
+      </div>
+      <div class="callout yellow c-l3">
+        <div class="c-t">4WD Drive &amp; LiPo Power</div>
+        <div class="c-d">4-wheel mobile base with 11.1V regulated battery supply.</div>
+      </div>
+
+      <div class="callout c-r1">
+        <div class="c-t">USB Camera &amp; Tilt Servo</div>
+        <div class="c-d">Streams live video and aims discharge nozzle vertically.</div>
+      </div>
+      <div class="callout orange c-r2">
+        <div class="c-t">Pi 3B + ESP32 Brain</div>
+        <div class="c-d">ML fire detection on Pi; ML navigation &amp; control on ESP32.</div>
+      </div>
+      <div class="callout yellow c-r3">
+        <div class="c-t">IR Flame Sensor &amp; IMU</div>
+        <div class="c-d">Secondary infrared check and motion orientation tracking.</div>
+      </div>
+    </section>
+
+    <!-- 01 WHY SAGIP-X & 02 RESEARCH OBJECTIVES (WITH DRAWINGS) -->
+    <section class="grid-2">
+      <div class="card-white">
+        <div class="sec-head">
+          <span class="sec-num">01</span>
+          <h2 class="sec-title">Why SAGIP-X?</h2>
+        </div>
+        <div class="card-with-draw">
+          <img class="card-draw" src="assets/png/draw_house_fire.png" alt="Residential Fire Warning Drawing" />
+          <div class="big-list">
+            <div class="bl-item">
+              <span class="bl-tag">!</span>
+              <span><strong>5,315 PH Home Fires:</strong> BFP recorded 5,315 residential fires in 1H 2024.</span>
+            </div>
+            <div class="bl-item">
+              <span class="bl-tag">!</span>
+              <span><strong>Alarms Only Warn:</strong> Smoke detectors cannot approach or suppress flames.</span>
+            </div>
+            <div class="bl-item">
+              <span class="bl-tag">!</span>
+              <span><strong>Low-Cost Robotics:</strong> Compact dual-controller design without costly LiDAR.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-white orange">
+        <div class="sec-head">
+          <span class="sec-num orange">02</span>
+          <h2 class="sec-title">Research Objectives</h2>
+        </div>
+        <div class="card-with-draw">
+          <img class="card-draw" src="assets/png/draw_dual_ctrl.png" alt="Dual Controller Drawing" />
+          <div class="big-list">
+            <div class="bl-item">
+              <span class="bl-tag orange">1</span>
+              <span><strong>Integrate 4WD Unit:</strong> Combine camera, ultrasonic, IR, IMU &amp; servo actuators.</span>
+            </div>
+            <div class="bl-item">
+              <span class="bl-tag orange">2</span>
+              <span><strong>Detect &amp; Navigate:</strong> Spot flames under indoor light &amp; steer around obstacles.</span>
+            </div>
+            <div class="bl-item">
+              <span class="bl-tag orange">3</span>
+              <span><strong>Aim &amp; Suppress:</strong> Align within <strong>±5°</strong>, hold standoff &amp; trigger canister.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 SIX-STAGE DEVELOPMENT -->
+    <section>
+      <div class="sec-head">
+        <span class="sec-num yellow">03</span>
+        <h2 class="sec-title">Six-Stage Development</h2>
+      </div>
+      <div class="stages-6">
+        <div class="stage-pill">
+          <div class="sp-num">01</div>
+          <div class="sp-txt">Requirements Analysis</div>
+        </div>
+        <div class="stage-pill orange">
+          <div class="sp-num">02</div>
+          <div class="sp-txt">Hardware Design</div>
+        </div>
+        <div class="stage-pill yellow">
+          <div class="sp-num">03</div>
+          <div class="sp-txt">Software &amp; Firmware</div>
+        </div>
+        <div class="stage-pill">
+          <div class="sp-num">04</div>
+          <div class="sp-txt">Assembly &amp; Calibration</div>
+        </div>
+        <div class="stage-pill orange">
+          <div class="sp-num">05</div>
+          <div class="sp-txt">System Testing</div>
+        </div>
+        <div class="stage-pill yellow">
+          <div class="sp-num">06</div>
+          <div class="sp-txt">Validation &amp; Refinement</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 ML INTELLIGENCE: RASPBERRY PI & ESP32 -->
+    <section>
+      <div class="sec-head">
+        <span class="sec-num">04</span>
+        <h2 class="sec-title">Dual-Controller ML Architecture</h2>
+      </div>
+      <div class="ml-2col">
+        <div class="ml-card">
+          <div class="ml-badge-col">
+            <div class="ml-chip">Vision SBC</div>
+            <div class="ml-board">Raspberry Pi 3B</div>
+          </div>
+          <div>
+            <div class="ml-txt-h">ML Fire Detection</div>
+            <div class="ml-txt-d">Processes webcam video using machine learning &amp; OpenCV to identify flames and send target coordinates.</div>
+          </div>
+        </div>
+
+        <div class="ml-card orange">
+          <div class="ml-badge-col">
+            <div class="ml-chip">Control MCU</div>
+            <div class="ml-board">ESP32-WROOM</div>
+          </div>
+          <div>
+            <div class="ml-txt-h">ML Navigation &amp; Control</div>
+            <div class="ml-txt-d">Runs ML obstacle navigation, reads ultrasonic &amp; IR sensors, and drives 4WD motors and aiming servos.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 HOW IT WORKS (4 ILLUSTRATED VECTOR DRAWINGS) -->
+    <section>
+      <div class="sec-head">
+        <span class="sec-num orange">05</span>
+        <h2 class="sec-title">How SAGIP-X Works</h2>
+      </div>
+      <div class="flow-4">
+        <div class="flow-card">
+          <span class="fc-step">Step 1</span>
+          <div class="fc-draw-box"><img src="assets/png/draw_vision.png" alt="ML Fire Detection Drawing" /></div>
+          <div class="fc-h">ML Fire Detection</div>
+          <div class="fc-d">Pi 3B webcam spots candidate flames &amp; locks target frame.</div>
+        </div>
+
+        <div class="flow-card">
+          <span class="fc-step">Step 2</span>
+          <div class="fc-draw-box"><img src="assets/png/draw_nav.png" alt="ESP32 Navigation Drawing" /></div>
+          <div class="fc-h">ML Navigation</div>
+          <div class="fc-d">ESP32 steers past obstacles using 3× ultrasonic sensors.</div>
+        </div>
+
+        <div class="flow-card fire">
+          <span class="fc-step">Step 3</span>
+          <div class="fc-draw-box"><img src="assets/png/draw_aim.png" alt="Target Alignment Drawing" /></div>
+          <div class="fc-h">±5° Target Aim</div>
+          <div class="fc-d">Turns &amp; tilts nozzle onto target at safe standoff distance.</div>
+        </div>
+
+        <div class="flow-card fire">
+          <span class="fc-step">Step 4</span>
+          <div class="fc-draw-box"><img src="assets/png/draw_suppress.png" alt="Extinguisher Suppression Drawing" /></div>
+          <div class="fc-h">Trigger Canister</div>
+          <div class="fc-d">Servo fires Class A canister once sensor checks agree.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 FEATURED SHOWCASE -->
+    <section class="showcase-band">
+      <div class="sc-head">
+        <div class="sc-head-left">
+          <span class="sc-num">06</span>
+          <h2 class="sc-title">System Architecture, 3D Model &amp; Showcase</h2>
+        </div>
+        <span class="sc-tag">Featured Highlight</span>
+      </div>
+
+      <div class="sc-grid">
+        <div class="sc-card">
+          <div class="sc-img dark"><img src="assets/png/cad_model_exterior.png" alt="3D Exterior Model" /></div>
+          <div class="sc-cap yellow">
+            <span class="sc-cap-t">3D Prototype Model</span>
+            <span class="sc-cap-s">Exterior CAD</span>
+          </div>
+        </div>
+
+        <div class="sc-card">
+          <div class="sc-img dark"><img src="assets/png/cad_model_internal.png" alt="3D Internal Cutaway" /></div>
+          <div class="sc-cap">
+            <span class="sc-cap-t">3D Internal Cutaway</span>
+            <span class="sc-cap-s">Pi 3B • ESP32 • 4WD</span>
+          </div>
+        </div>
+
+        <div class="sc-card">
+          <div class="sc-img dark"><img src="assets/png/real_prototype_framed.png" alt="Actual Built Prototype" /></div>
+          <div class="sc-cap red">
+            <span class="sc-cap-t">Physical Hardware</span>
+            <span class="sc-cap-s">Built Unit</span>
+          </div>
+        </div>
+
+        <div class="sc-card">
+          <div class="sc-img"><img src="assets/png/proof_system_arch.png" alt="Dual-Tier System Architecture" /></div>
+          <div class="sc-cap">
+            <span class="sc-cap-t">Dual-Tier Architecture</span>
+            <span class="sc-cap-s">UART &amp; Power</span>
+          </div>
+        </div>
+
+        <div class="sc-card">
+          <div class="sc-img"><img src="assets/png/proof_system_block.png" alt="System Block Diagram" /></div>
+          <div class="sc-cap yellow">
+            <span class="sc-cap-t">System Block Diagram</span>
+            <span class="sc-cap-s">Input • Output</span>
+          </div>
+        </div>
+
+        <div class="sc-card">
+          <div class="sc-img"><img src="assets/png/proof_control_loop.png" alt="Target Alignment Loop" /></div>
+          <div class="sc-cap red">
+            <span class="sc-cap-t">Target Control Loop</span>
+            <span class="sc-cap-s">Aim &amp; Interlock</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER (GROUP 4 ONLY) -->
+    <footer class="footer">
+      <div>
+        <span class="f-badge">BS Computer Engineering</span>
+        <div class="f-group">GROUP 4</div>
+        <div class="f-meta">
+          Colegio de Montalban<br />
+          Montalban (Rodriguez), Rizal
+        </div>
+      </div>
+
+      <div class="f-qr-box">
+        <div class="f-qr-frame"><img src="assets/png/qr_paper.png" alt="Research Paper QR" /></div>
+        <div>
+          <div class="f-qr-h">Scan Full Paper</div>
+          <div class="f-qr-s">View complete SAGIP-X research document.</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="f-ref-h">Key References</div>
+        <div class="f-ref-list">
+          <b>[1]</b> BFP (2024) — 5,315 PH Residential Fire Incidents.<br />
+          <b>[2]</b> ISO 8373:2021, ISO 7240-1:2025 &amp; ISO 12100:2010.<br />
+          <b>[3]</b> OSHA &amp; USFA — Fire Safety &amp; Suppression Guides.<br />
+          <b>[4]</b> Rubio et al. (2019); Sun &amp; Zhang (2023); Jindal et al. (2021).
+        </div>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

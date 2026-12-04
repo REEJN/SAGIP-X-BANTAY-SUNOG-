@@ -48,6 +48,7 @@ public:
     float getPitch() const { return _pitchDeg; }
     float getRoll() const { return _rollDeg; }
     float getYaw() const { return _yawDeg; }
+    float getYawRateDeg() const { return _yawRateDeg; }
     float getTemperature() const { return _tempC; }
 
     // IMU Zeroing / Auto-Calibration Routine
@@ -67,6 +68,9 @@ private:
     float _distFront;
     float _distLeft;
     float _distRight;
+    uint8_t _frontTimeoutCount;
+    uint8_t _leftTimeoutCount;
+    uint8_t _rightTimeoutCount;
 
     uint8_t _activeSensorIndex;
     uint32_t _lastSensorPollMs;
@@ -80,9 +84,16 @@ private:
     float _accelX;
     float _accelY;
     float _accelZ;
+    float _gravX;
+    float _gravY;
+    float _gravZ;
     float _gyroX;
     float _gyroY;
     float _gyroZ;
+    float _gyroZZeroFallback;
+    float _gyroXZeroFallback;
+    float _gyroYZeroFallback;
+    float _yawRateDeg;
     float _pitchDeg;
     float _rollDeg;
     float _yawDeg;

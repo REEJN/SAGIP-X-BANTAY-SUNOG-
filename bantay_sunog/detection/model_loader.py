@@ -116,6 +116,8 @@ def load_model(backend: str | None = None) -> dict:
 
     result = {
         "backend": backend,
+        "requested_backend": backend,
+        "fallback_reason": None,
         "interpreter": None,
         "input_details": None,
         "output_details": None,
@@ -152,14 +154,13 @@ def _load_tflite(result: dict) -> dict:
 
     # Check runtime availability
     if not _try_import_tflite():
+        reason = "Missing TFLite runtime (install tflite-runtime or ai-edge-litert)"
         log_error(
-            "No TFLite runtime found.  Install one of:\n"
-            "  pip install tflite-runtime\n"
-            "  pip install ai-edge-litert\n"
-            "  pip install tensorflow\n"
+            f"{reason}.\n"
             "Falling back to HSV detector."
         )
         result["backend"] = "hsv_fallback"
+        result["fallback_reason"] = reason
         log_model("[EXPERIMENTAL] Falling back to HSV colour-space detector.")
         result["input_shape"] = (config.MODEL_INPUT_HEIGHT, config.MODEL_INPUT_WIDTH)
         return result
@@ -167,12 +168,14 @@ def _load_tflite(result: dict) -> dict:
     # Check model file
     model_path = config.MODEL_PATH
     if not os.path.isfile(model_path):
+        reason = f"Missing model file: {os.path.basename(model_path)} in models/"
         log_error(
             f"Model file not found: {model_path}\n"
             "Place a quantized .tflite model in the models/ directory.\n"
             "Falling back to HSV detector."
         )
         result["backend"] = "hsv_fallback"
+        result["fallback_reason"] = reason
         log_model("[EXPERIMENTAL] Falling back to HSV colour-space detector.")
         result["input_shape"] = (config.MODEL_INPUT_HEIGHT, config.MODEL_INPUT_WIDTH)
         return result
@@ -185,8 +188,10 @@ def _load_tflite(result: dict) -> dict:
         )
         interpreter.allocate_tensors()
     except Exception as exc:
-        log_error(f"Failed to load TFLite model: {exc}")
+        reason = f"Failed to load TFLite model: {exc}"
+        log_error(reason)
         result["backend"] = "hsv_fallback"
+        result["fallback_reason"] = reason
         log_model("[EXPERIMENTAL] Falling back to HSV colour-space detector.")
         result["input_shape"] = (config.MODEL_INPUT_HEIGHT, config.MODEL_INPUT_WIDTH)
         return result

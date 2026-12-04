@@ -5,7 +5,7 @@ Remote executor utility to communicate with Raspberry Pi over SSH.
 import sys
 import paramiko
 
-PI_HOST = "192.168.137.200"
+PI_HOST = "10.42.0.1"
 PI_USER = "dan"
 PI_PASS = "123"
 

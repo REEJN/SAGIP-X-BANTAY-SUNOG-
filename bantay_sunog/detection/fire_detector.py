@@ -87,10 +87,11 @@ class FireDetector:
         self._input_shape = model_info.get("input_shape")  # (H, W)
         self._is_quantized: bool = model_info.get("is_quantized", False)
         self._labels: list = model_info.get("labels", ["fire"])
+        self._ssd_output_map: tuple | None = None
 
-        # HSV fallback state
+        # HSV fallback state (optional motion gating; disabled by default so stationary test/printed fires stay locked)
         self._bg_subtractor = None
-        if self._backend == "hsv_fallback":
+        if self._backend == "hsv_fallback" and getattr(config, "HSV_REQUIRE_MOTION", False):
             self._bg_subtractor = cv2.createBackgroundSubtractorMOG2(
                 history=config.HSV_BG_HISTORY,
                 varThreshold=25,
@@ -148,11 +149,12 @@ class FireDetector:
         self._interpreter.set_tensor(self._input_details[0]["index"], input_data)
         self._interpreter.invoke()
 
-        # Parse outputs (SSD format)
-        boxes = self._interpreter.get_tensor(self._output_details[0]["index"])[0]
-        classes = self._interpreter.get_tensor(self._output_details[1]["index"])[0]
-        scores = self._interpreter.get_tensor(self._output_details[2]["index"])[0]
-        num_det = int(self._interpreter.get_tensor(self._output_details[3]["index"])[0])
+        # Parse outputs (SSD format, supporting standard [0,1,2,3] or Keras-reordered tensors)
+        boxes_i, classes_i, scores_i, num_i = self._resolve_ssd_outputs()
+        boxes = self._interpreter.get_tensor(self._output_details[boxes_i]["index"])[0]
+        classes = self._interpreter.get_tensor(self._output_details[classes_i]["index"])[0]
+        scores = self._interpreter.get_tensor(self._output_details[scores_i]["index"])[0]
+        num_det = int(round(float(np.asarray(self._interpreter.get_tensor(self._output_details[num_i]["index"])).ravel()[0])))
 
         detections: List[Detection] = []
         for i in range(min(num_det, len(scores))):
@@ -185,6 +187,68 @@ class FireDetector:
 
         return detections
 
+    def _resolve_ssd_outputs(self) -> tuple[int, int, int, int]:
+        """Resolve (boxes, classes, scores, num_det) indices in output_details."""
+        if self._ssd_output_map is not None:
+            return self._ssd_output_map
+
+        details = self._output_details or []
+        if len(details) >= 4:
+            s0 = tuple(int(d) for d in details[0]["shape"])
+            s3 = tuple(int(d) for d in details[3]["shape"])
+            if len(s0) == 3 and s0[-1] == 4 and int(np.prod(s3)) == 1:
+                self._ssd_output_map = (0, 1, 2, 3)
+                return self._ssd_output_map
+
+        boxes_i = next(
+            (i for i, d in enumerate(details) if len(d["shape"]) == 3 and int(d["shape"][-1]) == 4),
+            0,
+        )
+        num_i = next(
+            (i for i, d in enumerate(details) if int(np.prod(d["shape"])) == 1),
+            3,
+        )
+        vec_indices = [i for i in range(len(details)) if i not in (boxes_i, num_i)]
+        if len(vec_indices) < 2:
+            self._ssd_output_map = (0, 1, 2, 3)
+            return self._ssd_output_map
+
+        a, b = vec_indices[0], vec_indices[1]
+        name_a = str(details[a].get("name", "")).lower()
+        name_b = str(details[b].get("name", "")).lower()
+
+        if "score" in name_a or "conf" in name_a or "class" in name_b:
+            self._ssd_output_map = (boxes_i, b, a, num_i)
+            return self._ssd_output_map
+        if "score" in name_b or "conf" in name_b or "class" in name_a:
+            self._ssd_output_map = (boxes_i, a, b, num_i)
+            return self._ssd_output_map
+
+        # Unnamed tensors (e.g. StatefulPartitionedCall): distinguish when detections exist
+        num_det = int(np.asarray(self._interpreter.get_tensor(details[num_i]["index"])).ravel()[0])
+        if num_det > 0:
+            arr_a = np.asarray(self._interpreter.get_tensor(details[a]["index"])).ravel()
+            arr_b = np.asarray(self._interpreter.get_tensor(details[b]["index"])).ravel()
+            a_frac = bool(np.any((arr_a > 0.0) & (arr_a < 1.0)))
+            b_frac = bool(np.any((arr_b > 0.0) & (arr_b < 1.0)))
+            if a_frac and not b_frac:
+                self._ssd_output_map = (boxes_i, b, a, num_i)
+                return self._ssd_output_map
+            if b_frac and not a_frac:
+                self._ssd_output_map = (boxes_i, a, b, num_i)
+                return self._ssd_output_map
+            if np.max(np.abs(arr_a)) > 0.0 and np.max(np.abs(arr_b)) == 0.0:
+                self._ssd_output_map = (boxes_i, b, a, num_i)
+                return self._ssd_output_map
+            if np.max(np.abs(arr_b)) > 0.0 and np.max(np.abs(arr_a)) == 0.0:
+                self._ssd_output_map = (boxes_i, a, b, num_i)
+                return self._ssd_output_map
+            # Fallback if num_det > 0 and both are non-zero: do not cache yet unless clear
+            return (boxes_i, a, b, num_i)
+
+        # Defer caching on empty frames so the first positive frame disambiguates cleanly
+        return (boxes_i, a, b, num_i)
+
     # ------------------------------------------------------------------
     # HSV fallback (EXPERIMENTAL)
     # ------------------------------------------------------------------
@@ -200,27 +264,26 @@ class FireDetector:
         # 1. Convert to HSV
         hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
 
-        # 2. Dual-band fire colour masking
-        lower1 = np.array(config.HSV_FIRE_LOWER_1, dtype=np.uint8)
-        upper1 = np.array(config.HSV_FIRE_UPPER_1, dtype=np.uint8)
-        lower2 = np.array(config.HSV_FIRE_LOWER_2, dtype=np.uint8)
-        upper2 = np.array(config.HSV_FIRE_UPPER_2, dtype=np.uint8)
+        # 2. Dual-band fire colour masking (vivid flames + bright incandescent cores)
+        mask1 = cv2.inRange(hsv, np.array(config.HSV_FIRE_LOWER_1, dtype=np.uint8), np.array(config.HSV_FIRE_UPPER_1, dtype=np.uint8))
+        mask2 = cv2.inRange(hsv, np.array(config.HSV_FIRE_LOWER_2, dtype=np.uint8), np.array(config.HSV_FIRE_UPPER_2, dtype=np.uint8))
+        core1 = cv2.inRange(hsv, np.array(config.HSV_CORE_LOWER_1, dtype=np.uint8), np.array(config.HSV_CORE_UPPER_1, dtype=np.uint8))
+        core2 = cv2.inRange(hsv, np.array(config.HSV_CORE_LOWER_2, dtype=np.uint8), np.array(config.HSV_CORE_UPPER_2, dtype=np.uint8))
+        hsv_color_mask = mask1 | mask2 | core1 | core2
 
-        mask1 = cv2.inRange(hsv, lower1, upper1)
-        mask2 = cv2.inRange(hsv, lower2, upper2)
-        hsv_color_mask = cv2.bitwise_or(mask1, mask2)
-
-        # 3. Dual-band optical rule: Yellow/Incandescent flame OR Red/Orange flame
-        # Fire emits predominantly warm yellow/orange/red light.
-        # Yellow/incandescent combustion (candle flame) has intense Red and Green with depressed Blue.
-        # Deep orange/red combustion has Red strictly dominant over Green and Blue.
+        # 3. Dual-band optical rule: Bright incandescent core OR Warm orange/red flame
         b = frame[:, :, 0].astype(np.int16)
         g = frame[:, :, 1].astype(np.int16)
         r = frame[:, :, 2].astype(np.int16)
 
-        is_yellow_flame = (r >= config.FIRE_RGB_R_MIN) & (r >= (b + 4)) & (g >= b) & ((r + g) >= (2 * b + 8))
-        is_red_flame = (r >= 190) & (r > g) & (g >= b) & ((r - g) >= config.FIRE_RGB_DIFF_MIN)
-        rgb_rule = is_yellow_flame | is_red_flame
+        is_bright_core = (r >= 200) & (r >= (b + 10)) & (g >= b) & ((r + g) >= (2 * b + 16))
+        is_warm_flame = (
+            (r >= config.FIRE_RGB_R_MIN)
+            & (r > (g + config.FIRE_RGB_DIFF_MIN))
+            & (g >= (b + 8))
+            & ((r - b) >= config.FIRE_RGB_RB_DIFF_MIN)
+        )
+        rgb_rule = is_bright_core | is_warm_flame
         rgb_mask = rgb_rule.astype(np.uint8) * 255
 
         # Combined color mask: Both HSV and RGB conditions must be satisfied
@@ -262,27 +325,28 @@ class FireDetector:
             if aspect < config.HSV_ASPECT_RATIO_MIN or aspect > config.HSV_ASPECT_RATIO_MAX:
                 continue
 
-            # 7. Incandescent Combustion Core Check
-            # Any genuine flame has an intense bright emission center
+            # 7. Incandescent Core & Warm Chromaticity Validation
             roi_hsv = hsv[by:by + bh, bx:bx + bw]
+            roi_bgr = frame[by:by + bh, bx:bx + bw]
             if roi_hsv.size == 0:
                 continue
 
             val_channel = roi_hsv[:, :, 2]
             core_pixels = np.count_nonzero(val_channel >= config.FIRE_CORE_VAL_MIN)
             core_ratio = float(core_pixels) / float(bw * bh)
+            rb_gap = float(np.percentile(roi_bgr[:, :, 2].astype(np.int16) - roi_bgr[:, :, 0].astype(np.int16), 85))
 
-            # Reject candidate if it lacks an incandescent core (e.g. skin, orange fabrics)
-            if core_ratio < config.FIRE_CORE_RATIO_MIN:
+            # Reject flat low-contrast warm surfaces lacking either a bright core or strong warm contrast
+            if core_ratio < config.FIRE_CORE_RATIO_MIN and rb_gap < 70.0:
                 continue
 
-            # 8. Confidence scoring based on core intensity & color saturation
+            # 8. Confidence scoring based on core intensity, warm separation & saturation
             mean_sat = float(np.mean(roi_hsv[:, :, 1])) / 255.0
-            mean_val = float(np.mean(roi_hsv[:, :, 2])) / 255.0
+            mean_val = float(np.mean(val_channel)) / 255.0
             core_score = min(0.35, core_ratio * 4.0)
+            warm_score = min(0.25, max(0.0, (rb_gap - 30.0) / 140.0))
 
-            # Base score + core bonus + saturation bonus + brightness bonus
-            confidence = min(0.96, 0.45 + core_score + (mean_sat * 0.15) + (mean_val * 0.10))
+            confidence = min(0.96, 0.45 + core_score + warm_score + (mean_sat * 0.15) + (mean_val * 0.10))
 
             if confidence < config.CONFIDENCE_THRESHOLD:
                 continue

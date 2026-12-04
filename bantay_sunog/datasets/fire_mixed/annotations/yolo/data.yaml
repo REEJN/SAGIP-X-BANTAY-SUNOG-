@@ -1,0 +1,6 @@
+path: /home/group4/Documents/DAN/SAGIP-X-BANTAY-SUNOG-/bantay_sunog/datasets/fire_mixed
+train: images/train
+val: images/val
+test: images/test
+nc: 1
+names: ['fire']

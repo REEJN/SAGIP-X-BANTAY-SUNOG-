@@ -2,7 +2,7 @@
 #include "calibration_manager.h"
 
 ServoController::ServoController()
-    : _currentAngle(SERVO_TILT_HOME), _sweepDirection(1), _lastSweepMs(0),
+    : _currentAngle(SERVO_TILT_HOME), _sweepDirection(1), _lastSweepMs(0), _lastPitchAdjustMs(0),
       _triggerActive(false), _triggerStartTimeMs(0) {}
 
 void ServoController::begin() {
@@ -31,8 +31,22 @@ void ServoController::update() {
 }
 
 void ServoController::setAngle(int angleDeg) {
-    _currentAngle = constrain(angleDeg, calMgr.config.tilt_min, calMgr.config.tilt_max);
+    int lo = min((int)calMgr.config.tilt_min, (int)calMgr.config.tilt_max);
+    int hi = max((int)calMgr.config.tilt_min, (int)calMgr.config.tilt_max);
+    _currentAngle = constrain(angleDeg, lo, hi);
     _tiltServo.write(_currentAngle);
+}
+
+void ServoController::stepTiltUp(int stepDeg) {
+    // Physical upward pitch decreases angle unless tilt_invert is true.
+    int upDir = calMgr.config.tilt_invert ? 1 : -1;
+    setAngle(_currentAngle + upDir * abs(stepDeg));
+}
+
+void ServoController::stepTiltDown(int stepDeg) {
+    // Physical downward pitch increases angle unless tilt_invert is true.
+    int downDir = calMgr.config.tilt_invert ? -1 : 1;
+    setAngle(_currentAngle + downDir * abs(stepDeg));
 }
 
 void ServoController::home() {
@@ -40,51 +54,81 @@ void ServoController::home() {
 }
 
 bool ServoController::adjustPitch(float targetY) {
-    float yError = targetY - OPTICAL_CENTER_Y;
+    float yError = targetY - calMgr.config.opt_center_y;
 
     if (fabs(yError) <= Y_ALIGN_TOLERANCE) {
         return true;
     }
 
-    int angleDelta = round(-yError * KP_SERVO_PITCH);
-    if (angleDelta == 0) {
-        angleDelta = (yError < 0) ? 1 : -1;
+    uint32_t now = millis();
+    if (now - _lastPitchAdjustMs < 45) {
+        return false;
     }
+    _lastPitchAdjustMs = now;
 
-    setAngle(_currentAngle + angleDelta);
-    return false;
+    // targetY > opt_center_y means flame is BELOW optical center -> must pitch DOWN (+angle when !tilt_invert).
+    int downDir = calMgr.config.tilt_invert ? -1 : 1;
+    int angleDelta = downDir * (int)round(yError * 10.0f);
+    if (angleDelta == 0) {
+        angleDelta = downDir * ((yError > 0.0f) ? 1 : -1);
+    }
+    angleDelta = constrain(angleDelta, -3, 3);
+
+    int prevAngle = _currentAngle;
+    setAngle(prevAngle + angleDelta);
+    // If already saturated at servo end-stop, do not freeze alignment forever.
+    return (_currentAngle == prevAngle);
 }
 
-void ServoController::updateSearchSweep() {
+void ServoController::_stepSweep(int minAngle, int maxAngle, uint32_t intervalMs, int stepDeg) {
     uint32_t now = millis();
-    if (now - _lastSweepMs < 80) {
+    if (now - _lastSweepMs < intervalMs) {
         return;
     }
     _lastSweepMs = now;
 
-    int homeA = calMgr.config.tilt_home;
-    int newAngle = _currentAngle + (_sweepDirection * 1);
-    if (newAngle >= (homeA + 20)) {
-        newAngle = homeA + 20;
-        _sweepDirection = -1;
-    } else if (newAngle <= (homeA - 15)) {
-        newAngle = homeA - 15;
-        _sweepDirection = 1;
+    int minBound = min((int)calMgr.config.tilt_min, (int)calMgr.config.tilt_max);
+    int maxBound = max((int)calMgr.config.tilt_min, (int)calMgr.config.tilt_max);
+    int lo = max(minBound, minAngle);
+    int hi = min(maxBound, maxAngle);
+    if (lo >= hi) {
+        setAngle(lo);
+        return;
     }
 
+    int newAngle = _currentAngle + (_sweepDirection * stepDeg);
+    if (newAngle >= hi) {
+        newAngle = hi;
+        _sweepDirection = -1;
+    } else if (newAngle <= lo) {
+        newAngle = lo;
+        _sweepDirection = 1;
+    }
     setAngle(newAngle);
+}
+
+void ServoController::updateSearchSweep() {
+    int homeA = calMgr.config.tilt_home;
+    _stepSweep(homeA - 12, homeA + 20, 80, 1);
+}
+
+void ServoController::updateLocalSweep(int centerAngle, int halfSpanDeg, uint32_t intervalMs) {
+    _stepSweep(centerAngle - halfSpanDeg, centerAngle + halfSpanDeg, intervalMs, 2);
 }
 
 void ServoController::triggerExtinguisher() {
     _triggerActive = true;
     _triggerStartTimeMs = millis();
-    _triggerServo.write(calMgr.config.trigger_engaged);
+    int rel = constrain(calMgr.config.trigger_released, 0, 180);
+    int eng = calMgr.config.trigger_engaged;
+    int targetPwmDeg = (eng < 0) ? constrain(rel + eng, 0, 180) : constrain(eng, 0, 180);
+    _triggerServo.write(targetPwmDeg);
 }
 
 void ServoController::releaseExtinguisher() {
     _triggerActive = false;
     _triggerStartTimeMs = 0;
-    _triggerServo.write(calMgr.config.trigger_released);
+    _triggerServo.write(constrain(calMgr.config.trigger_released, 0, 180));
 }
 
 uint32_t ServoController::getExtinguisherElapsedMs() const {

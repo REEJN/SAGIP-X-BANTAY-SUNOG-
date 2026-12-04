@@ -34,12 +34,15 @@ class SerialConnector:
         self.is_physical = False
 
         # Wi-Fi Bridge to Raspberry Pi 3B (/dev/serial0)
-        self.wifi_host = os.environ.get("BANTAY_PI_HOST", "192.168.1.12")
+        self.wifi_host = os.environ.get("BANTAY_PI_HOST", "10.42.0.1")
         self.wifi_port = int(os.environ.get("BANTAY_PI_PORT", "8888"))
         self.sock: Optional[socket.socket] = None
         self.is_wifi_bridge = False
         self.cached_pi_metrics: dict = {}
         self.cached_camera_status: dict = {}
+        self.esp_alive: Optional[bool] = None
+        self._worker_gen: int = 0
+        self._last_usb_probe: float = 0.0
 
         self.on_telemetry_received: Optional[Callable[[dict], None]] = None
         self.on_log_received: Optional[Callable[[dict], None]] = None
@@ -65,22 +68,38 @@ class SerialConnector:
             return True
         return bool(self.ser and self.ser.is_open and self.is_physical)
 
+    def _close_transports(self):
+        """Close any active serial or socket transport before opening a new one."""
+        self._worker_gen += 1
+        if self.sock:
+            try:
+                self.sock.close()
+            except Exception:
+                pass
+            self.sock = None
+        self.is_wifi_bridge = False
+        if self.ser:
+            try:
+                if self.ser.is_open:
+                    self.ser.close()
+            except Exception:
+                pass
+            self.ser = None
+        self.is_physical = False
+
     def connect_physical(self, port: str) -> bool:
         """Explicitly connect to a physical serial port."""
         if not SERIAL_AVAILABLE:
             return False
         try:
-            if self.ser and self.ser.is_open:
-                try:
-                    self.ser.close()
-                except Exception:
-                    pass
+            self._close_transports()
             self.ser = serial.Serial(port, self.baudrate, timeout=1.0)
             self.port = port
             self.is_physical = True
             self.mock_mode = False
             self.running = True
-            self.read_thread = threading.Thread(target=self._read_worker, daemon=True)
+            gen = self._worker_gen
+            self.read_thread = threading.Thread(target=self._read_worker, args=(gen,), daemon=True)
             self.read_thread.start()
             logger.info(f"[Serial] Connected to PHYSICAL ESP32 on {port} at {self.baudrate} baud.")
             if self.on_log_received:
@@ -103,11 +122,7 @@ class SerialConnector:
         target_host = host or self.wifi_host
         target_port = port or self.wifi_port
         try:
-            if self.sock:
-                try:
-                    self.sock.close()
-                except Exception:
-                    pass
+            self._close_transports()
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             s.settimeout(2.5)
             s.connect((target_host, target_port))
@@ -116,10 +131,12 @@ class SerialConnector:
             self.is_wifi_bridge = True
             self.is_physical = True
             self.mock_mode = False
+            self.esp_alive = None
             self.running = True
             self.port = f"Raspberry Pi 3B ({target_host} -> /dev/serial0)"
             
-            self.read_thread = threading.Thread(target=self._wifi_read_worker, daemon=True)
+            gen = self._worker_gen
+            self.read_thread = threading.Thread(target=self._wifi_read_worker, args=(gen,), daemon=True)
             self.read_thread.start()
             logger.info(f"[Serial/Wi-Fi] Connected to Raspberry Pi 3B Wi-Fi Bridge at {target_host}:{target_port}")
             if self.on_log_received:
@@ -146,8 +163,10 @@ class SerialConnector:
         if self.connect_wifi_bridge():
             return True
 
-        # 2. Probe local USB serial ports
-        if SERIAL_AVAILABLE:
+        # 2. Probe local USB serial ports (throttled to avoid hammering busy/disconnected ports)
+        now = time.time()
+        if SERIAL_AVAILABLE and (now - self._last_usb_probe) >= 10.0:
+            self._last_usb_probe = now
             ports = serial.tools.list_ports.comports()
             for p in ports:
                 dev = p.device
@@ -255,15 +274,18 @@ class SerialConnector:
             logger.error(f"[Serial TX Error] {e}")
             return False
 
-    def _wifi_read_worker(self):
+    def _wifi_read_worker(self, gen: int = 0):
         """Worker thread to read live telemetry & Pi metrics over Wi-Fi bridge TCP socket."""
+        sock = self.sock
+        if not sock:
+            return
         try:
-            f = self.sock.makefile('r', encoding='utf-8', errors='replace')
+            f = sock.makefile('r', encoding='utf-8', errors='replace')
         except Exception as e:
             logger.error(f"[Wi-Fi Bridge] Cannot makefile on socket: {e}")
             return
 
-        while self.running and self.sock:
+        while self.running and gen == self._worker_gen and self.sock is sock:
             try:
                 line = f.readline()
                 if not line:
@@ -282,6 +304,8 @@ class SerialConnector:
                                 self.cached_pi_metrics = data["pi_metrics"]
                             if "camera" in data:
                                 self.cached_camera_status = data["camera"]
+                            if "esp_alive" in data or "connected" in data:
+                                self.esp_alive = bool(data.get("esp_alive", data.get("connected", False)))
                             if self.on_hardware_status_received:
                                 self.on_hardware_status_received(data)
                             continue
@@ -292,6 +316,7 @@ class SerialConnector:
                             continue
 
                         # Raw ESP32 telemetry packet or event
+                        self.esp_alive = True
                         data["is_physical"] = True
                         data["_is_mock"] = False
                         data["port"] = self.port
@@ -325,6 +350,7 @@ class SerialConnector:
         logger.info("[Wi-Fi Bridge] Connection closed.")
         self.is_physical = False
         self.is_wifi_bridge = False
+        self.esp_alive = None
         if self.sock:
             try:
                 self.sock.close()
@@ -336,10 +362,11 @@ class SerialConnector:
         """Serialize and send structured JSON message."""
         return self.send_line(json.dumps(payload))
 
-    def _read_worker(self):
-        while self.running and self.ser and self.ser.is_open:
+    def _read_worker(self, gen: int = 0):
+        ser = self.ser
+        while self.running and gen == self._worker_gen and ser and self.ser is ser and ser.is_open:
             try:
-                line = self.ser.readline().decode("utf-8", errors="replace").strip()
+                line = ser.readline().decode("utf-8", errors="replace").strip()
                 if not line:
                     continue
 
@@ -383,7 +410,14 @@ class SerialConnector:
                         })
             except Exception as e:
                 logger.error(f"[Serial Read Error / Disconnected] {e}")
-                self.is_physical = False
+                if self.ser is ser:
+                    self.is_physical = False
+                    self.ser = None
+                try:
+                    if ser.is_open:
+                        ser.close()
+                except Exception:
+                    pass
                 if self.on_log_received:
                     self.on_log_received({
                         "source": "ESP32",
@@ -392,7 +426,7 @@ class SerialConnector:
                         "timestamp": time.time(),
                         "is_physical": False
                     })
-                time.sleep(0.5)
+                break
 
     def _mock_worker(self):
         """Simulates periodic ESP32 telemetry in mock mode for testing without hardware."""

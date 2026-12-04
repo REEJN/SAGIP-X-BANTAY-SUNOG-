@@ -91,8 +91,13 @@ void MotorController::stop() {
 }
 
 void MotorController::_setLeftMotor(int speed) {
+    if (abs(speed) > 0 && abs(speed) < 15) {
+        speed = 0;
+    }
     _currentLeftPwm = speed;
     int driveSpeed = (int)round((float)speed * calMgr.config.motor_left_trim);
+    if (driveSpeed > 0 && driveSpeed < SPEED_MIN_THRESHOLD) driveSpeed = SPEED_MIN_THRESHOLD;
+    else if (driveSpeed < 0 && -driveSpeed < SPEED_MIN_THRESHOLD) driveSpeed = -SPEED_MIN_THRESHOLD;
 #if INVERT_LEFT_MOTOR
     driveSpeed = -driveSpeed;
 #endif
@@ -114,8 +119,13 @@ void MotorController::_setLeftMotor(int speed) {
 }
 
 void MotorController::_setRightMotor(int speed) {
+    if (abs(speed) > 0 && abs(speed) < 15) {
+        speed = 0;
+    }
     _currentRightPwm = speed;
     int driveSpeed = (int)round((float)speed * calMgr.config.motor_right_trim);
+    if (driveSpeed > 0 && driveSpeed < SPEED_MIN_THRESHOLD) driveSpeed = SPEED_MIN_THRESHOLD;
+    else if (driveSpeed < 0 && -driveSpeed < SPEED_MIN_THRESHOLD) driveSpeed = -SPEED_MIN_THRESHOLD;
 #if INVERT_RIGHT_MOTOR
     driveSpeed = -driveSpeed;
 #endif

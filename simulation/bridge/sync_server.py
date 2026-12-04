@@ -44,18 +44,96 @@ logger = logging.getLogger("SyncServer")
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 # Initialize BANTAY-SUNOG Vision AI Model
+DETECTOR_LABELS = {
+    "hsv_fallback": "HSV_Fallback",
+    "tflite": "INT8_TFLite_SSD_MobileNet_V2",
+}
+detector_lock = threading.Lock()
+_requested_detector = os.environ.get("BANTAY_DETECTOR", "hsv_fallback")
+if _requested_detector not in DETECTOR_LABELS:
+    _requested_detector = "hsv_fallback"
+_fallback_reason: Optional[str] = None
+_active_backend_id = _requested_detector
+
 try:
-    model_backend = os.environ.get("BANTAY_DETECTOR", "hsv_fallback")
-    vision_model_info = load_model(model_backend)
+    vision_model_info = load_model(_requested_detector)
     fire_detector = FireDetector(vision_model_info)
     confirmation_tracker = ConfirmationTracker()
+    _active_backend_id = vision_model_info["backend"]
+    _fallback_reason = vision_model_info.get("fallback_reason")
     VISION_AI_ENABLED = True
-    logger.info(f"[Vision AI] Loaded {model_backend} detector and ConfirmationTracker.")
+    logger.info(f"[Vision AI] Loaded {DETECTOR_LABELS.get(_active_backend_id, _active_backend_id)} detector and ConfirmationTracker.")
 except Exception as e:
     VISION_AI_ENABLED = False
     fire_detector = None
     confirmation_tracker = None
     logger.warning(f"[Vision AI] Failed to initialize detector: {e}")
+
+
+def _get_detector_state() -> dict:
+    return {
+        "ok": True,
+        "backend_id": _active_backend_id,
+        "backend": DETECTOR_LABELS.get(_active_backend_id, _active_backend_id),
+        "requested_backend": _requested_detector,
+        "fallback_reason": _fallback_reason,
+        "options": [
+            {"id": "hsv_fallback", "label": "Old (HSV Color Detection)"},
+            {"id": "tflite", "label": "INT8 TFLite SSD MobileNet V2"},
+        ],
+    }
+
+
+def _switch_detector_backend(requested: str) -> dict:
+    global fire_detector, confirmation_tracker, VISION_AI_ENABLED
+    global _requested_detector, _fallback_reason, _active_backend_id
+    clean = (requested or "").strip().lower()
+    if clean not in DETECTOR_LABELS:
+        return {"ok": False, "error": f"Unsupported detector backend: {requested}"}
+
+    try:
+        new_info = load_model(clean)
+        new_det = FireDetector(new_info)
+        new_trk = ConfirmationTracker()
+        with detector_lock:
+            fire_detector = new_det
+            confirmation_tracker = new_trk
+            VISION_AI_ENABLED = True
+            _requested_detector = clean
+            _active_backend_id = new_info["backend"]
+            _fallback_reason = new_info.get("fallback_reason")
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+    state = _get_detector_state()
+
+    # Forward switch to Raspberry Pi bridge if configured/reachable
+    if SyncBridge.serial_conn and SyncBridge.serial_conn.is_wifi_bridge:
+        import urllib.request
+        pi_host = os.environ.get("BANTAY_PI_HOST", "10.42.0.1")
+        try:
+            req = urllib.request.Request(
+                f"http://{pi_host}:5000/api/detector",
+                data=json.dumps({"backend": clean}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=2.5) as resp:
+                pi_res = json.loads(resp.read().decode("utf-8"))
+                state["pi_synced"] = bool(pi_res.get("ok"))
+                if pi_res.get("fallback_reason"):
+                    state["pi_fallback_reason"] = pi_res.get("fallback_reason")
+                if pi_res.get("backend"):
+                    state["pi_backend"] = pi_res.get("backend")
+        except Exception as exc:
+            state["pi_synced"] = False
+            state["pi_error"] = str(exc)
+
+    msg = f"[Vision AI] Detection system -> {state['backend']}"
+    if state.get("fallback_reason"):
+        msg += f" (Fallback: {state['fallback_reason']})"
+    SyncBridge.emit_pi_log(msg, "WARN" if state.get("fallback_reason") else "INFO", "VISION")
+    return state
 
 
 class StaticHttpHandler(http.server.SimpleHTTPRequestHandler):
@@ -91,30 +169,63 @@ class StaticHttpHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps({"ports": ports}).encode("utf-8"))
             return
 
-        elif clean_path in ("/video_feed", "/api/video_feed"):
-            # Proxy live MJPEG stream from Raspberry Pi 3B
+        elif clean_path == "/api/detector":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(json.dumps(_get_detector_state()).encode("utf-8"))
+            return
+
+        elif clean_path == "/api/camera_cal":
             import urllib.request
-            pi_host = os.environ.get("BANTAY_PI_HOST", "192.168.1.12")
-            pi_stream_url = f"http://{pi_host}:5000/video_feed"
-            upstream = None
+            pi_host = os.environ.get("BANTAY_PI_HOST", "10.42.0.1")
             try:
-                req = urllib.request.Request(pi_stream_url)
-                upstream = urllib.request.urlopen(req, timeout=3.0)
+                with urllib.request.urlopen(f"http://{pi_host}:5000/api/camera_cal", timeout=2.0) as upstream:
+                    data = upstream.read()
                 self.send_response(200)
-                self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(data)
+            except Exception as exc:
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(json.dumps({"ok": False, "pi_reachable": False, "error": str(exc)}).encode("utf-8"))
+            return
+
+        elif clean_path in ("/video_feed", "/api/video_feed"):
+            # Proxy live MJPEG stream from Raspberry Pi 3B with unbuffered low-latency forwarding
+            import http.client
+            pi_host = os.environ.get("BANTAY_PI_HOST", "10.42.0.1")
+            conn = None
+            try:
+                conn = http.client.HTTPConnection(pi_host, 5000, timeout=5.0)
+                conn.request("GET", "/video_feed", headers={"Connection": "close"})
+                upstream = conn.getresponse()
+                if upstream.status != 200:
+                    raise ConnectionError(f"Pi returned HTTP {upstream.status}")
+                self.send_response(200)
+                self.send_header("Content-Type", upstream.getheader("Content-Type", "multipart/x-mixed-replace; boundary=frame"))
                 self.send_header("Access-Control-Allow-Origin", "*")
                 self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
                 self.send_header("Pragma", "no-cache")
                 self.send_header("Expires", "0")
+                self.send_header("Connection", "close")
                 self.end_headers()
+                read_fn = getattr(upstream, "read1", upstream.read)
                 while True:
-                    chunk = upstream.read(4096)
+                    chunk = read_fn(8192)
                     if not chunk:
                         break
                     try:
                         self.wfile.write(chunk)
                         self.wfile.flush()
-                    except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
+                    except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError, OSError):
                         break
                 return
             except Exception:
@@ -122,21 +233,22 @@ class StaticHttpHandler(http.server.SimpleHTTPRequestHandler):
                     self.send_response(503)
                     self.send_header("Content-Type", "text/plain")
                     self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Connection", "close")
                     self.end_headers()
                     self.wfile.write(b"Pi Video Stream Unavailable")
                 except Exception:
                     pass
                 return
             finally:
-                if upstream:
+                if conn:
                     try:
-                        upstream.close()
+                        conn.close()
                     except Exception:
                         pass
 
         elif clean_path in ("/snapshot", "/api/snapshot"):
             import urllib.request
-            pi_host = os.environ.get("BANTAY_PI_HOST", "192.168.1.12")
+            pi_host = os.environ.get("BANTAY_PI_HOST", "10.42.0.1")
             pi_snap_url = f"http://{pi_host}:5000/snapshot"
             try:
                 upstream = urllib.request.urlopen(pi_snap_url, timeout=2.0)
@@ -157,6 +269,60 @@ class StaticHttpHandler(http.server.SimpleHTTPRequestHandler):
                 return
 
         super().do_GET()
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.end_headers()
+
+    def do_POST(self):
+        clean_path = self.path.split('?')[0]
+        if clean_path == "/api/detector":
+            length = int(self.headers.get("Content-Length", "0") or 0)
+            raw = self.rfile.read(min(length, 4096)) if length > 0 else b"{}"
+            try:
+                payload = json.loads(raw.decode("utf-8"))
+            except Exception:
+                payload = {}
+            res = _switch_detector_backend(str(payload.get("backend", "")))
+            if SyncBridge.loop and SyncBridge.connected_clients:
+                asyncio.run_coroutine_threadsafe(SyncBridge.broadcast_hardware_status(), SyncBridge.loop)
+            self.send_response(200 if res.get("ok") else 400)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(json.dumps(res).encode("utf-8"))
+            return
+        elif clean_path == "/api/camera_cal":
+            import urllib.request
+            pi_host = os.environ.get("BANTAY_PI_HOST", "10.42.0.1")
+            length = int(self.headers.get("Content-Length", "0") or 0)
+            raw = self.rfile.read(min(length, 4096)) if length > 0 else b"{}"
+            try:
+                req = urllib.request.Request(
+                    f"http://{pi_host}:5000/api/camera_cal",
+                    data=raw,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=2.5) as upstream:
+                    body = upstream.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(body)
+            except Exception as exc:
+                self.send_response(502)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(json.dumps({"ok": False, "error": str(exc)}).encode("utf-8"))
+            return
+        self.send_response(404)
+        self.end_headers()
 
     def log_message(self, format, *args):
         # Quieten normal asset requests
@@ -189,6 +355,10 @@ class SyncBridge:
     @classmethod
     def on_hardware_status_packet(cls, status_data: dict):
         """Called when Wi-Fi bridge emits a hardware status packet."""
+        if cls.serial_conn and cls.serial_conn.port:
+            status_data = dict(status_data)
+            status_data["port"] = cls.serial_conn.port
+            status_data["bridge_connected"] = True
         if cls.loop and cls.connected_clients:
             msg = json.dumps(status_data)
             asyncio.run_coroutine_threadsafe(cls.broadcast_ws(msg), cls.loop)
@@ -251,18 +421,30 @@ class SyncBridge:
     @classmethod
     def get_hardware_status_dict(cls) -> dict:
         is_phys = cls.serial_conn.is_physical_connected() if cls.serial_conn else False
+        if cls.serial_conn and cls.serial_conn.is_wifi_bridge and cls.serial_conn.esp_alive is not None:
+            esp_connected = bool(cls.serial_conn.esp_alive)
+        else:
+            esp_connected = is_phys
         ports = SerialConnector.list_ports()
         cached = getattr(cls.serial_conn, 'cached_pi_metrics', None)
         cached_cam = getattr(cls.serial_conn, 'cached_camera_status', None)
         has_real_pi = bool(cached and cached.get("cpu") != "--")
         return {
             "type": "HARDWARE_STATUS",
-            "connected": is_phys,
+            "connected": esp_connected,
+            "bridge_connected": is_phys,
             "port": cls.serial_conn.port if (cls.serial_conn and is_phys) else None,
             "baudrate": cls.serial_conn.baudrate if cls.serial_conn else 115200,
             "available_ports": [p for p in ports if not p.startswith("MOCK")] + (["Raspberry Pi 3B (/dev/serial0)"] if is_phys else []),
             "pi_metrics": cached if has_real_pi else cls.get_real_metrics(),
-            "camera": cached_cam if cached_cam else {"connected": is_phys, "fps": 10.0, "backend": "YOLOv8n"}
+            "camera": cached_cam if cached_cam else {
+                "connected": is_phys,
+                "fps": 10.0,
+                "backend": DETECTOR_LABELS.get(_active_backend_id, _active_backend_id),
+                "backend_id": _active_backend_id,
+                "requested_backend": _requested_detector,
+                "fallback_reason": _fallback_reason,
+            }
         }
 
     @classmethod
@@ -345,10 +527,13 @@ async def handle_ws(websocket):
 
                         if frame is not None:
                             # 1. Run real detection algorithm (HSV or TFLite)
-                            detections = fire_detector.detect(frame)
+                            with detector_lock:
+                                det_ref = fire_detector
+                                trk_ref = confirmation_tracker
+                            detections = det_ref.detect(frame)
 
                             # 2. Update temporal confirmation state machine
-                            state, event, best_det = confirmation_tracker.update(detections)
+                            state, event, best_det = trk_ref.update(detections)
                             infer_ms = (time.perf_counter() - t0) * 1000.0
 
                             # 3. Format response to 3D simulator
@@ -357,7 +542,7 @@ async def handle_ws(websocket):
                                 "state": state,
                                 "event": event,
                                 "inference_ms": round(infer_ms, 1),
-                                "backend": fire_detector._backend,
+                                "backend": DETECTOR_LABELS.get(det_ref._backend, det_ref._backend),
                                 "detections": [
                                     {
                                         "class_name": d.class_name,
@@ -456,8 +641,13 @@ async def handle_ws(websocket):
         logger.info(f"[WS] Client disconnected. Active clients: {len(SyncBridge.connected_clients)}")
 
 
+class _QuietThreadingHTTPServer(http.server.ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
 def start_http_server(host: str, port: int):
-    server = http.server.ThreadingHTTPServer((host, port), StaticHttpHandler)
+    server = _QuietThreadingHTTPServer((host, port), StaticHttpHandler)
     logger.info(f"[HTTP] Dashboard live at http://{host}:{port}/")
     server.serve_forever()
 

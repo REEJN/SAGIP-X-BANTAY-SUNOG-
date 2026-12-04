@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b111b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <title>BANTAY-SUNOG Commands</title>
+  <style>
+    :root {
+      --bg: #0b111b;
+      --card: #131c2b;
+      --border: #23324a;
+      --text: #eef3fb;
+      --muted: #8fa3bf;
+      --red: #e63946;
+      --green: #16a34a;
+      --amber: #d97706;
+      --blue: #2563eb;
+      --slate: #1e293b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 12px 12px 28px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      max-width: 520px;
+      margin-inline: auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    .sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--slate);
+      white-space: nowrap;
+    }
+    .pill.ok { background: rgba(22, 163, 74, 0.18); border-color: #22c55e; color: #86efac; }
+    .pill.warn { background: rgba(217, 119, 6, 0.18); border-color: #f59e0b; color: #fde68a; }
+    .pill.err { background: rgba(230, 57, 70, 0.2); border-color: #f87171; color: #fecaca; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .card-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin: 0 0 8px;
+      font-weight: 700;
+    }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .metric {
+      background: rgba(11, 17, 27, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 8px;
+    }
+    .metric .k { font-size: 0.65rem; color: var(--muted); }
+    .metric .v { font-size: 0.9rem; font-weight: 700; margin-top: 2px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      min-height: 48px;
+      padding: 10px 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--slate);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: transform 0.06s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.5; }
+    button small { font-size: 0.65rem; font-weight: 600; opacity: 0.8; }
+
+    .btn-full { width: 100%; }
+    .btn-red { background: var(--red); border-color: #fb7185; }
+    .btn-green { background: var(--green); border-color: #4ade80; }
+    .btn-amber { background: var(--amber); border-color: #fbbf24; color: #fff; }
+    .btn-blue { background: var(--blue); border-color: #60a5fa; }
+
+    .cmd-row {
+      display: flex;
+      gap: 8px;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-height: 46px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #080d15;
+      color: var(--text);
+      padding: 0 12px;
+      font-size: 0.92rem;
+    }
+    .log-box {
+      background: #070b12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      height: 150px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      line-height: 1.38;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #f8fafc;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: none;
+      z-index: 20;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="title">BANTAY-SUNOG</div>
+      <div class="sub">Pi Hotspot Command Console (No Video Stream)</div>
+    </div>
+    <div id="conn-pill" class="pill warn">Connecting...</div>
+  </header>
+
+  <section class="card">
+    <div class="card-title">Robot Telemetry</div>
+    <div class="telemetry-grid">
+      <div class="metric"><div class="k">FSM State</div><div id="m-state" class="v">--</div></div>
+      <div class="metric"><div class="k">Flame IR</div><div id="m-flame" class="v">--</div></div>
+      <div class="metric"><div class="k">Pi Temp / CPU</div><div id="m-pi" class="v">--</div></div>
+      <div class="metric"><div class="k">US Front / L / R</div><div id="m-us" class="v">--</div></div>
+      <div class="metric"><div class="k">Pitch / Roll</div><div id="m-pr" class="v">--</div></div>
+      <div class="metric"><div class="k">Yaw / Tilt</div><div id="m-yt" class="v">--</div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">Detection System</div>
+    <div class="grid-2">
+      <button id="det-btn-hsv" class="btn-blue" onclick="setDetector('hsv_fallback')">
+        <span>Old (HSV Color)</span><small>hsv_fallback (Active)</small>
+      </button>
+      <button id="det-btn-tflite" onclick="setDetector('tflite')">
+        <span>INT8 TFLite SSD</span><small>MobileNet V2 (300×300)</small>
+      </button>
+    </div>
+    <div id="det-status" class="sub" style="margin-top:8px;">Active: HSV_Fallback</div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">Mission Commands</div>
+    <button class="btn-red btn-full" style="margin-bottom:8px;" onclick="sendCmd('x')">
+      <span>EMERGENCY STOP</span><small>cmd: x (halt motors &amp; release trigger)</small>
+    </button>
+    <div class="grid-2" style="margin-bottom:8px;">
+      <button class="btn-green" onclick="sendCmd('start')">
+        <span>Start Patrol</span><small>cmd: start</small>
+      </button>
+      <button class="btn-amber" onclick="sendCmd('pause')">
+        <span>Pause / Idle</span><small>cmd: pause</small>
+      </button>
+    </div>
+    <div class="grid-3">
+      <button class="btn-blue" onclick="sendCmd('handshake')">
+        <span>Handshake</span><small>PI_READY</small>
+      </button>
+      <button onclick="sendCmd('auto')">
+        <span>Auto Mode</span><small>SEARCHING</small>
+      </button>
+      <button onclick="sendCmd('test')">
+        <span>Test Mode</span><small>MANUAL_TEST</small>
+      </button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">Suppression &amp; Turret</div>
+    <div class="grid-2" style="margin-bottom:8px;">
+      <button class="btn-red" onclick="confirmCmd('f', 'Trigger extinguisher spray burst for 1 second?')">
+        <span>Spray Burst (1s)</span><small>cmd: f (confirm)</small>
+      </button>
+      <button onclick="sendCmd('h')">
+        <span>Tilt Home</span><small>cmd: h</small>
+      </button>
+    </div>
+    <div class="grid-3">
+      <button onclick="sendCmd('u')"><span>Tilt Up</span><small>cmd: u</small></button>
+      <button onclick="sendCmd('j')"><span>Tilt Down</span><small>cmd: j</small></button>
+      <button onclick="sendCmd('sweep')"><span>Servo Sweep</span><small>cmd: sweep</small></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">Camera &amp; Turret Aim Calibration (Firmware NVS)</div>
+    <div class="grid-3" style="margin-bottom:8px;">
+      <button onclick="jogTilt(-5)"><span>Aim -5°</span><small>pitch up</small></button>
+      <button onclick="sendCmd('h')"><span>Live: <b id="cal-live-tilt">--°</b></span><small>go center</small></button>
+      <button onclick="jogTilt(5)"><span>Aim +5°</span><small>pitch down</small></button>
+    </div>
+
+    <div style="display:grid; gap:8px; margin-bottom:8px;">
+      <div style="display:grid; grid-template-columns:1fr auto auto; gap:6px; align-items:end;">
+        <div>
+          <div class="k">Center Aim (°) — Neutral / Home</div>
+          <input id="cal-tilt-home" type="number" min="20" max="165" step="1" value="100"
+                 style="width:100%; background:#0b111b; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 9px; font-size:0.9rem; margin-top:3px;" />
+        </div>
+        <button class="btn-blue" style="padding:7px 10px;" onclick="previewTiltId('cal-tilt-home')"><span>Test</span></button>
+        <button style="padding:7px 10px;" onclick="useLiveTilt('cal-tilt-home')"><span>Use Live</span></button>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr auto auto; gap:6px; align-items:end;">
+        <div>
+          <div class="k">Top Max Aim (°) — Highest Upward Limit</div>
+          <input id="cal-tilt-min" type="number" min="20" max="165" step="1" value="55"
+                 style="width:100%; background:#0b111b; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 9px; font-size:0.9rem; margin-top:3px;" />
+        </div>
+        <button class="btn-blue" style="padding:7px 10px;" onclick="previewTiltId('cal-tilt-min')"><span>Test</span></button>
+        <button style="padding:7px 10px;" onclick="useLiveTilt('cal-tilt-min')"><span>Use Live</span></button>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr auto auto; gap:6px; align-items:end;">
+        <div>
+          <div class="k">Below Max Aim (°) — Lowest Floor Limit</div>
+          <input id="cal-tilt-max" type="number" min="20" max="165" step="1" value="135"
+                 style="width:100%; background:#0b111b; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 9px; font-size:0.9rem; margin-top:3px;" />
+        </div>
+        <button class="btn-blue" style="padding:7px 10px;" onclick="previewTiltId('cal-tilt-max')"><span>Test</span></button>
+        <button style="padding:7px 10px;" onclick="useLiveTilt('cal-tilt-max')"><span>Use Live</span></button>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:8px; align-items:center;">
+      <div>
+        <div class="k">Optical Center Y (0.20–0.80)</div>
+        <input id="cal-opt-y" type="number" min="0.20" max="0.80" step="0.02" value="0.50"
+               style="width:100%; background:#0b111b; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 9px; font-size:0.9rem; margin-top:3px;" />
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:var(--text); padding-top:14px;">
+        <input id="cal-tilt-inv" type="checkbox" style="width:16px; height:16px;" />
+        <span>Invert pitch axis</span>
+      </label>
+    </div>
+
+    <button class="btn-green btn-full" onclick="saveCameraCal()">
+      <span>Save Center / Top / Below Aim to Firmware (NVS)</span>
+      <small>Persists to ESP32 NVS Flash &amp; Pi Bridge</small>
+    </button>
+    <div id="cal-status" class="sub" style="margin-top:8px;">Loading calibration...</div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">Sensors &amp; Calibration</div>
+    <div class="grid-3" style="margin-bottom:8px;">
+      <button onclick="confirmCmd('cal imu', 'Zero MPU-6050 IMU now? Keep robot flat and still.')">
+        <span>Zero IMU</span><small>cal imu</small>
+      </button>
+      <button onclick="sendCmd('r')"><span>Read Sensors</span><small>cmd: r</small></button>
+      <button onclick="sendCmd('check us')"><span>Test Ultrasonic</span><small>check us</small></button>
+    </div>
+    <div class="grid-3">
+      <button onclick="sendCmd('cal get')"><span>Get Config</span><small>cal get</small></button>
+      <button onclick="sendCmd('cal save')"><span>Save NVS</span><small>cal save</small></button>
+      <button onclick="confirmCmd('cal reset', 'Reset all ESP32 calibration settings to defaults?')">
+        <span>Reset NVS</span><small>cal reset</small>
+      </button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">Bench Target Simulation</div>
+    <div class="grid-4" style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;">
+      <button onclick="sendCmd('sim')"><span>Center</span><small>sim</small></button>
+      <button onclick="sendCmd('simL')"><span>Left</span><small>simL</small></button>
+      <button onclick="sendCmd('simR')"><span>Right</span><small>simR</small></button>
+      <button onclick="sendCmd('clear')"><span>Clear</span><small>clear</small></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">Custom Command &amp; ESP32 Response</div>
+    <form class="cmd-row" style="margin-bottom:8px;" onsubmit="event.preventDefault(); sendCustom();">
+      <input id="custom-cmd" type="text" placeholder="e.g. tilt 80, cal set obstacle_front_cm 36" autocomplete="off" />
+      <button type="submit" class="btn-blue" style="min-width:74px;">Send</button>
+    </form>
+    <div id="log-box" class="log-box">Waiting for ESP32 / Pi logs...</div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2200);
+    }
+
+    async function sendCmd(cmd) {
+      try {
+        const res = await fetch('/api/command', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cmd })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          showToast('Sent: ' + cmd);
+          setTimeout(pollTelemetry, 180);
+        } else {
+          showToast('Failed: ' + (data.error || res.status));
+        }
+      } catch (err) {
+        showToast('Network error reaching 10.42.0.1');
+      }
+    }
+
+    function confirmCmd(cmd, message) {
+      if (window.confirm(message)) {
+        sendCmd(cmd);
+      }
+    }
+
+    function sendCustom() {
+      const inp = document.getElementById('custom-cmd');
+      const val = inp.value.trim();
+      if (!val) return;
+      sendCmd(val);
+      inp.value = '';
+    }
+
+    async function setDetector(backend) {
+      try {
+        const res = await fetch('/api/detector', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ backend })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          updateDetectorUI(data);
+          if (data.fallback_reason) {
+            showToast('Fallback to HSV: ' + data.fallback_reason);
+          } else {
+            showToast('Detector: ' + data.backend);
+          }
+          setTimeout(pollTelemetry, 150);
+        } else {
+          showToast('Error: ' + (data.error || res.status));
+        }
+      } catch (err) {
+        showToast('Network error switching detector');
+      }
+    }
+
+    function updateDetectorUI(cam) {
+      if (!cam) return;
+      const activeId = cam.backend_id || 'hsv_fallback';
+      const hsvBtn = document.getElementById('det-btn-hsv');
+      const tfBtn = document.getElementById('det-btn-tflite');
+      const detStat = document.getElementById('det-status');
+      if (hsvBtn) hsvBtn.className = (activeId === 'hsv_fallback') ? 'btn-blue' : '';
+      if (tfBtn) tfBtn.className = (activeId === 'tflite') ? 'btn-green' : '';
+      if (detStat) {
+        let txt = 'Active: ' + (cam.backend || activeId);
+        if (cam.fallback_reason) {
+          txt += ' — Fallback (' + cam.fallback_reason + ')';
+          detStat.style.color = '#fbbf24';
+        } else {
+          detStat.style.color = '#86efac';
+        }
+        detStat.textContent = txt;
+      }
+    }
+
+    async function pollTelemetry() {
+      const pill = document.getElementById('conn-pill');
+      try {
+        const res = await fetch('/api/telemetry', { cache: 'no-store' });
+        const d = await res.json();
+        const t = d.telemetry || {};
+
+        if (d.esp_alive) {
+          pill.className = 'pill ok';
+          pill.textContent = 'Pi + ESP32 Online';
+        } else {
+          pill.className = 'pill warn';
+          pill.textContent = 'Pi Online | ESP32 Offline';
+        }
+
+        document.getElementById('m-state').textContent = t.robot_state || '--';
+        document.getElementById('m-flame').textContent =
+          (t.flame_detected === true) ? 'DETECTED' : (t.flame_detected === false ? 'CLEAR' : '--');
+
+        const piTemp = (d.pi_metrics && d.pi_metrics.temp) ? d.pi_metrics.temp : '--';
+        const piCpu = (d.pi_metrics && d.pi_metrics.cpu) ? d.pi_metrics.cpu : '--';
+        document.getElementById('m-pi').textContent = `${piTemp} / ${piCpu}`;
+
+        const df = t.dist_front !== undefined ? t.dist_front : '--';
+        const dl = t.dist_left !== undefined ? t.dist_left : '--';
+        const dr = t.dist_right !== undefined ? t.dist_right : '--';
+        document.getElementById('m-us').textContent = `${df} / ${dl} / ${dr}`;
+
+        const pitch = t.pitch !== undefined ? `${t.pitch}°` : '--';
+        const roll = t.roll !== undefined ? `${t.roll}°` : '--';
+        document.getElementById('m-pr').textContent = `${pitch} / ${roll}`;
+
+        const yaw = t.yaw !== undefined ? `${t.yaw}°` : '--';
+        const tilt = t.tilt_angle !== undefined ? `${t.tilt_angle}°` : '--';
+        document.getElementById('m-yt').textContent = `${yaw} / ${tilt}`;
+        if (t.tilt_angle !== undefined) {
+          latestTiltAngle = Number(t.tilt_angle);
+          const liveEl = document.getElementById('cal-live-tilt');
+          if (liveEl) liveEl.textContent = `${latestTiltAngle}°`;
+        }
+
+        if (Array.isArray(d.logs) && d.logs.length > 0) {
+          const box = document.getElementById('log-box');
+          const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 30;
+          box.textContent = d.logs.join('\n');
+          if (nearBottom) box.scrollTop = box.scrollHeight;
+        }
+        if (d.camera) {
+          updateDetectorUI(d.camera);
+        }
+      } catch (e) {
+        pill.className = 'pill err';
+        pill.textContent = 'Pi Unreachable';
+      }
+    }
+
+    let latestTiltAngle = 100;
+
+    async function loadCameraCal() {
+      try {
+        const res = await fetch('/api/camera_cal', { cache: 'no-store' });
+        const c = await res.json();
+        if (c && c.ok) {
+          const homeEl = document.getElementById('cal-tilt-home');
+          const minEl = document.getElementById('cal-tilt-min');
+          const maxEl = document.getElementById('cal-tilt-max');
+          const optYEl = document.getElementById('cal-opt-y');
+          const invEl = document.getElementById('cal-tilt-inv');
+          const statEl = document.getElementById('cal-status');
+          const esp = c.esp32_cal || {};
+          if (homeEl && document.activeElement !== homeEl) {
+            homeEl.value = (esp.tilt_home !== undefined) ? esp.tilt_home : (c.tilt_home ?? 100);
+          }
+          if (minEl && document.activeElement !== minEl) {
+            minEl.value = (esp.tilt_min !== undefined) ? esp.tilt_min : (c.tilt_min ?? 55);
+          }
+          if (maxEl && document.activeElement !== maxEl) {
+            maxEl.value = (esp.tilt_max !== undefined) ? esp.tilt_max : (c.tilt_max ?? 135);
+          }
+          if (optYEl && document.activeElement !== optYEl) {
+            optYEl.value = (esp.opt_center_y !== undefined) ? esp.opt_center_y : (c.opt_center_y ?? 0.50);
+          }
+          if (invEl && document.activeElement !== invEl) {
+            invEl.checked = (esp.tilt_invert !== undefined) ? Boolean(esp.tilt_invert) : Boolean(c.tilt_invert);
+          }
+          if (statEl) {
+            const fwMode = (c.esp32_native_tilt_cal === true) ? 'Firmware NVS native limits' : 'Legacy ESP32 (Center NVS + Pi bridge)';
+            statEl.textContent = `${fwMode} | Center=${homeEl.value}° Top=${minEl.value}° Below=${maxEl.value}°`;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function previewTiltId(inputId) {
+      const ang = parseInt(document.getElementById(inputId).value || '100', 10);
+      const clamped = Math.max(20, Math.min(165, ang));
+      latestTiltAngle = clamped;
+      sendCmd('tilt ' + clamped);
+    }
+
+    function jogTilt(delta) {
+      const target = Math.max(20, Math.min(165, Math.round(latestTiltAngle + delta)));
+      latestTiltAngle = target;
+      const liveEl = document.getElementById('cal-live-tilt');
+      if (liveEl) liveEl.textContent = `${target}°`;
+      sendCmd('tilt ' + target);
+    }
+
+    function useLiveTilt(inputId) {
+      const el = document.getElementById(inputId);
+      if (el) {
+        el.value = Math.round(latestTiltAngle);
+        showToast('Captured live tilt ' + el.value + '°');
+      }
+    }
+
+    async function saveCameraCal() {
+      const tiltHome = parseInt(document.getElementById('cal-tilt-home').value || '100', 10);
+      const tiltMin = parseInt(document.getElementById('cal-tilt-min').value || '55', 10);
+      const tiltMax = parseInt(document.getElementById('cal-tilt-max').value || '135', 10);
+      const optY = parseFloat(document.getElementById('cal-opt-y').value || '0.50');
+      const tiltInv = document.getElementById('cal-tilt-inv').checked;
+      try {
+        const res = await fetch('/api/camera_cal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tilt_home: tiltHome,
+            tilt_min: tiltMin,
+            tilt_max: tiltMax,
+            opt_center_y: optY,
+            tilt_invert: tiltInv,
+            save_flash: true
+          })
+        });
+        const d = await res.json();
+        if (res.ok && d.ok) {
+          showToast(`Saved to firmware NVS: Center=${d.tilt_home}° Top=${d.tilt_min}° Below=${d.tilt_max}°`);
+          setTimeout(loadCameraCal, 300);
+        } else {
+          showToast('Cal error: ' + (d.error || res.status));
+        }
+      } catch (e) {
+        showToast('Network error saving calibration');
+      }
+    }
+
+    loadCameraCal();
+    pollTelemetry();
+    setInterval(pollTelemetry, 1000);
+  </script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 #include <Preferences.h>
 #include "config.h"
 
-#define CALIBRATION_MAGIC 0xB447A102
+#define CALIBRATION_MAGIC 0xB447A108
 
 struct CalibrationConfig {
     uint32_t magic;
@@ -32,6 +32,8 @@ struct CalibrationConfig {
     int16_t tilt_max;
     int16_t trigger_released;
     int16_t trigger_engaged;
+    bool tilt_invert;
+    float opt_center_y;
 
     // 4. Motor Balance & Trim
     float motor_left_trim;

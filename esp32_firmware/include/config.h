@@ -52,37 +52,39 @@
 #define PIN_SERVO_TRIGGER           23       // Extinguisher trigger servo (TowerPro MG996R)
 
 // Tilt Servo Angles (Degrees)
-#define SERVO_TILT_MIN              45       // Look downward toward close ground
-#define SERVO_TILT_MAX              135      // Look upward toward elevated targets
-#define SERVO_TILT_HOME             90       // Level horizon (neutral)
+// Verified on physical MG90S mount: larger PWM angle pitches camera DOWN, smaller angle pitches UP.
+#define SERVO_TILT_MIN              55       // Look upward toward elevated targets
+#define SERVO_TILT_MAX              135      // Look downward toward close ground
+#define SERVO_TILT_HOME             100      // Calibrated slightly-downward horizon (cuts ceiling glare)
+#define SERVO_TILT_INVERT_DEFAULT   false    // false: angle+ = DOWN, angle- = UP; set true only if horn reversed
 #define SERVO_TILT_SMOOTH_DELAY_MS  15       // Milliseconds per degree step
 
 // Fire Extinguisher Canister Servo Trigger Parameters (TowerPro MG996R on GPIO 23)
-#define SERVO_TRIGGER_RELEASED      0        // Idle angle (lever released, valve closed)
-#define SERVO_TRIGGER_ENGAGED       90       // Engaged angle (lever depressed, valve opened)
+#define SERVO_TRIGGER_RELEASED      90       // Idle center angle (lever released, valve closed)
+#define SERVO_TRIGGER_ENGAGED       -40      // Engaged offset (-40 -> 90-40 = 50 deg PWM reverse pull; supports -90..180)
 #define EXTINGUISHER_MAX_BURST_MS   3000     // Maximum continuous discharge burst (3.0s)
 #define COOLDOWN_DURATION_MS        2000     // Wait for extinguishing aerosol/powder settling (2.0s)
 
 // -----------------------------------------------------------------------------
 // 4. Ultrasonic Sensors (HC-SR04)
 // Note: Echo outputs must be 3.3V safe (via 1k/2k resistor divider or 3.3V sensors)
-// Pins 34, 35, 36, 39 are input-only GPI pins without internal pullup/pulldown.
+// GPIO 2 and GPIO 12 are boot strapping pins (must remain LOW at boot; HC-SR04 ECHO idles LOW).
 // -----------------------------------------------------------------------------
 #define PIN_TRIG_FRONT              4
-#define PIN_ECHO_FRONT              36       // SENSOR_VP (Input Only)
+#define PIN_ECHO_FRONT              5
 
 #define PIN_TRIG_LEFT               32
-#define PIN_ECHO_LEFT               39       // SENSOR_VN (Input Only)
+#define PIN_ECHO_LEFT               2
 
 #define PIN_TRIG_RIGHT              33
-#define PIN_ECHO_RIGHT              35       // Input Only
+#define PIN_ECHO_RIGHT              12
 
 // Ultrasonic Distance Limits (Centimeters)
 #define ULTRASONIC_MAX_DIST_CM      300.0f
 #define ULTRASONIC_TIMEOUT_US       18000    // ~300 cm round-trip timeout (prevents CPU stalling)
 
-#define OBSTACLE_THRESHOLD_FRONT_CM 25.0f    // Stop and turn if front obstacle < 25 cm
-#define OBSTACLE_THRESHOLD_SIDE_CM  18.0f    // Steer away if side obstacle < 18 cm
+#define OBSTACLE_THRESHOLD_FRONT_CM 28.0f    // Stop and turn if front obstacle < 28 cm (300x260mm hex chassis)
+#define OBSTACLE_THRESHOLD_SIDE_CM  22.0f    // Steer away if +/-60 deg side face obstacle < 22 cm
 
 // -----------------------------------------------------------------------------
 // 5. Hardware Flame Sensor (Secondary Physical Validation)

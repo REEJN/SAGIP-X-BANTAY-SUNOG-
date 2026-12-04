@@ -57,6 +57,11 @@ public:
     void stop();
 
     /**
+     * Smooth slew-rate & reversal dead-time update (call every loop()).
+     */
+    void update();
+
+    /**
      * Enable or disable the driver via STBY pin.
      */
     void setStandby(bool enable);
@@ -79,10 +84,18 @@ public:
 private:
     void _setLeftMotor(int speed);
     void _setRightMotor(int speed);
+    void _applyLeftOutput(int speed);
+    void _applyRightOutput(int speed);
+    int _stepAxis(int current, int target, uint32_t& zeroHoldUntilMs, uint32_t now);
     void _writeLeftPwm(uint8_t duty);
     void _writeRightPwm(uint8_t duty);
 
     int _currentLeftPwm;
     int _currentRightPwm;
+    int _targetLeftPwm;
+    int _targetRightPwm;
+    uint32_t _lastRampMs;
+    uint32_t _leftZeroHoldUntilMs;
+    uint32_t _rightZeroHoldUntilMs;
     bool _isStandby;
 };

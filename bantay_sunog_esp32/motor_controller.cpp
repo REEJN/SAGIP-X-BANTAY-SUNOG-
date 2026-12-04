@@ -13,7 +13,10 @@
 #endif
 
 MotorController::MotorController()
-    : _currentLeftPwm(0), _currentRightPwm(0), _isStandby(false) {}
+    : _currentLeftPwm(0), _currentRightPwm(0),
+      _targetLeftPwm(0), _targetRightPwm(0),
+      _lastRampMs(0), _leftZeroHoldUntilMs(0), _rightZeroHoldUntilMs(0),
+      _isStandby(false) {}
 
 void MotorController::begin() {
     // Direction & standby pins
@@ -86,13 +89,90 @@ void MotorController::setRawMotors(int leftSpeed, int rightSpeed) {
 }
 
 void MotorController::stop() {
-    _setLeftMotor(0);
-    _setRightMotor(0);
+    _targetLeftPwm = 0;
+    _targetRightPwm = 0;
+    _currentLeftPwm = 0;
+    _currentRightPwm = 0;
+    _applyLeftOutput(0);
+    _applyRightOutput(0);
+}
+
+static int _normalizeMotorTarget(int speed, float trim) {
+    if (abs(speed) < 25) {
+        return 0;
+    }
+    int scaled = (int)round((float)speed * trim);
+    if (scaled > 0 && scaled < SPEED_MIN_THRESHOLD) scaled = SPEED_MIN_THRESHOLD;
+    else if (scaled < 0 && -scaled < SPEED_MIN_THRESHOLD) scaled = -SPEED_MIN_THRESHOLD;
+    return constrain(scaled, -255, 255);
+}
+
+int MotorController::_stepAxis(int current, int target, uint32_t& zeroHoldUntilMs, uint32_t now) {
+    if (current == target) {
+        return current;
+    }
+    // Enforce brief dead-time at 0 before reversing H-bridge polarity (prevents 2kg torsional slam)
+    if (current == 0 && (int32_t)(zeroHoldUntilMs - now) > 0) {
+        return 0;
+    }
+
+    bool crossingZero = (current > 0 && target < 0) || (current < 0 && target > 0);
+    int goal = crossingZero ? 0 : target;
+
+    int next = current;
+    if (next < goal) {
+        next = min(next + MOTOR_RAMP_STEP, goal);
+    } else if (next > goal) {
+        next = max(next - MOTOR_RAMP_STEP, goal);
+    }
+
+    // Jump cleanly over sub-stall zone only when accelerating out of stop toward active motion
+    if (target != 0 && !crossingZero) {
+        if (target > 0 && current >= 0 && next > 0 && next < SPEED_MIN_THRESHOLD) {
+            next = min(target, SPEED_MIN_THRESHOLD);
+        } else if (target < 0 && current <= 0 && next < 0 && -next < SPEED_MIN_THRESHOLD) {
+            next = max(target, -SPEED_MIN_THRESHOLD);
+        }
+    }
+
+    if (next == 0 && crossingZero) {
+        zeroHoldUntilMs = now + MOTOR_REVERSE_DEADTIME_MS;
+    }
+    return next;
+}
+
+void MotorController::update() {
+    uint32_t now = millis();
+    if (now - _lastRampMs < MOTOR_RAMP_INTERVAL_MS) {
+        return;
+    }
+    _lastRampMs = now;
+
+    int nextLeft = _stepAxis(_currentLeftPwm, _targetLeftPwm, _leftZeroHoldUntilMs, now);
+    int nextRight = _stepAxis(_currentRightPwm, _targetRightPwm, _rightZeroHoldUntilMs, now);
+
+    if (nextLeft != _currentLeftPwm) {
+        _currentLeftPwm = nextLeft;
+        _applyLeftOutput(_currentLeftPwm);
+    }
+    if (nextRight != _currentRightPwm) {
+        _currentRightPwm = nextRight;
+        _applyRightOutput(_currentRightPwm);
+    }
 }
 
 void MotorController::_setLeftMotor(int speed) {
-    _currentLeftPwm = speed;
-    int driveSpeed = (int)round((float)speed * calMgr.config.motor_left_trim);
+    int normalized = _normalizeMotorTarget(speed, calMgr.config.motor_left_trim);
+    _targetLeftPwm = normalized;
+    if (normalized == 0 && _currentLeftPwm == 0) {
+        _applyLeftOutput(0);
+    } else if (_lastRampMs == 0) {
+        _lastRampMs = millis();
+        update();
+    }
+}
+
+void MotorController::_applyLeftOutput(int driveSpeed) {
 #if INVERT_LEFT_MOTOR
     driveSpeed = -driveSpeed;
 #endif
@@ -114,8 +194,17 @@ void MotorController::_setLeftMotor(int speed) {
 }
 
 void MotorController::_setRightMotor(int speed) {
-    _currentRightPwm = speed;
-    int driveSpeed = (int)round((float)speed * calMgr.config.motor_right_trim);
+    int normalized = _normalizeMotorTarget(speed, calMgr.config.motor_right_trim);
+    _targetRightPwm = normalized;
+    if (normalized == 0 && _currentRightPwm == 0) {
+        _applyRightOutput(0);
+    } else if (_lastRampMs == 0) {
+        _lastRampMs = millis();
+        update();
+    }
+}
+
+void MotorController::_applyRightOutput(int driveSpeed) {
 #if INVERT_RIGHT_MOTOR
     driveSpeed = -driveSpeed;
 #endif

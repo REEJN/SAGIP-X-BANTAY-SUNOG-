@@ -1,0 +1,19 @@
+{
+  "name": "BANTAY-SUNOG Commands",
+  "short_name": "BantayCmd",
+  "description": "Control-free ESP32 & Pi command console over BANTAY-SUNOG Wi-Fi",
+  "start_url": "/commands",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b111b",
+  "theme_color": "#e63946",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

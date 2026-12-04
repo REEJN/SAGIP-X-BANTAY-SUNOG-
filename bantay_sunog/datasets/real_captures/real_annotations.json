@@ -1,0 +1,958 @@
+{
+  "candle_raw/candle_00000.jpg": [
+    {
+      "xmin": 271,
+      "ymin": 285,
+      "xmax": 420,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00001.jpg": [
+    {
+      "xmin": 272,
+      "ymin": 273,
+      "xmax": 407,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00002.jpg": [
+    {
+      "xmin": 271,
+      "ymin": 292,
+      "xmax": 419,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00003.jpg": [
+    {
+      "xmin": 272,
+      "ymin": 296,
+      "xmax": 412,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00004.jpg": [
+    {
+      "xmin": 271,
+      "ymin": 277,
+      "xmax": 423,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00005.jpg": [
+    {
+      "xmin": 270,
+      "ymin": 285,
+      "xmax": 428,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00006.jpg": [
+    {
+      "xmin": 265,
+      "ymin": 269,
+      "xmax": 398,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00007.jpg": [
+    {
+      "xmin": 257,
+      "ymin": 268,
+      "xmax": 403,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00008.jpg": [
+    {
+      "xmin": 271,
+      "ymin": 277,
+      "xmax": 421,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00009.jpg": [
+    {
+      "xmin": 267,
+      "ymin": 284,
+      "xmax": 427,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00010.jpg": [
+    {
+      "xmin": 271,
+      "ymin": 297,
+      "xmax": 415,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00011.jpg": [
+    {
+      "xmin": 269,
+      "ymin": 280,
+      "xmax": 416,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00012.jpg": [
+    {
+      "xmin": 270,
+      "ymin": 284,
+      "xmax": 430,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00013.jpg": [
+    {
+      "xmin": 271,
+      "ymin": 294,
+      "xmax": 417,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00014.jpg": [
+    {
+      "xmin": 271,
+      "ymin": 285,
+      "xmax": 418,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00015.jpg": [
+    {
+      "xmin": 264,
+      "ymin": 275,
+      "xmax": 416,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00016.jpg": [
+    {
+      "xmin": 271,
+      "ymin": 283,
+      "xmax": 418,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00017.jpg": [
+    {
+      "xmin": 255,
+      "ymin": 246,
+      "xmax": 425,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00018.jpg": [
+    {
+      "xmin": 255,
+      "ymin": 260,
+      "xmax": 417,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00019.jpg": [
+    {
+      "xmin": 267,
+      "ymin": 256,
+      "xmax": 403,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00020.jpg": [
+    {
+      "xmin": 268,
+      "ymin": 262,
+      "xmax": 414,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00021.jpg": [
+    {
+      "xmin": 264,
+      "ymin": 272,
+      "xmax": 412,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00022.jpg": [
+    {
+      "xmin": 267,
+      "ymin": 274,
+      "xmax": 404,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00023.jpg": [
+    {
+      "xmin": 270,
+      "ymin": 278,
+      "xmax": 403,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00024.jpg": [
+    {
+      "xmin": 267,
+      "ymin": 274,
+      "xmax": 406,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00025.jpg": [
+    {
+      "xmin": 272,
+      "ymin": 285,
+      "xmax": 413,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00026.jpg": [
+    {
+      "xmin": 265,
+      "ymin": 265,
+      "xmax": 428,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00027.jpg": [
+    {
+      "xmin": 265,
+      "ymin": 275,
+      "xmax": 424,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00028.jpg": [
+    {
+      "xmin": 270,
+      "ymin": 284,
+      "xmax": 432,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00029.jpg": [
+    {
+      "xmin": 270,
+      "ymin": 284,
+      "xmax": 430,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00030.jpg": [
+    {
+      "xmin": 391,
+      "ymin": 296,
+      "xmax": 421,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00031.jpg": [
+    {
+      "xmin": 261,
+      "ymin": 190,
+      "xmax": 334,
+      "ymax": 339,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00032.jpg": [
+    {
+      "xmin": 275,
+      "ymin": 228,
+      "xmax": 366,
+      "ymax": 320,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00033.jpg": [
+    {
+      "xmin": 548,
+      "ymin": 139,
+      "xmax": 638,
+      "ymax": 352,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00034.jpg": [
+    {
+      "xmin": 123,
+      "ymin": 170,
+      "xmax": 228,
+      "ymax": 331,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00035.jpg": [
+    {
+      "xmin": 99,
+      "ymin": 128,
+      "xmax": 227,
+      "ymax": 300,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00036.jpg": [
+    {
+      "xmin": 234,
+      "ymin": 98,
+      "xmax": 381,
+      "ymax": 265,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00038.jpg": [
+    {
+      "xmin": 123,
+      "ymin": 67,
+      "xmax": 208,
+      "ymax": 215,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00039.jpg": [
+    {
+      "xmin": 521,
+      "ymin": 120,
+      "xmax": 591,
+      "ymax": 196,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00040.jpg": [
+    {
+      "xmin": 522,
+      "ymin": 103,
+      "xmax": 601,
+      "ymax": 228,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00041.jpg": [
+    {
+      "xmin": 83,
+      "ymin": 238,
+      "xmax": 223,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00042.jpg": [
+    {
+      "xmin": 291,
+      "ymin": 275,
+      "xmax": 413,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00043.jpg": [
+    {
+      "xmin": 426,
+      "ymin": 165,
+      "xmax": 554,
+      "ymax": 360,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00044.jpg": [],
+  "candle_raw/candle_00045.jpg": [
+    {
+      "xmin": 318,
+      "ymin": 129,
+      "xmax": 341,
+      "ymax": 179,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00046.jpg": [
+    {
+      "xmin": 199,
+      "ymin": 161,
+      "xmax": 272,
+      "ymax": 276,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00047.jpg": [
+    {
+      "xmin": 194,
+      "ymin": 161,
+      "xmax": 269,
+      "ymax": 261,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00048.jpg": [
+    {
+      "xmin": 200,
+      "ymin": 167,
+      "xmax": 266,
+      "ymax": 258,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00049.jpg": [
+    {
+      "xmin": 196,
+      "ymin": 166,
+      "xmax": 269,
+      "ymax": 262,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00050.jpg": [
+    {
+      "xmin": 189,
+      "ymin": 156,
+      "xmax": 282,
+      "ymax": 277,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00051.jpg": [
+    {
+      "xmin": 193,
+      "ymin": 163,
+      "xmax": 265,
+      "ymax": 267,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00052.jpg": [
+    {
+      "xmin": 213,
+      "ymin": 185,
+      "xmax": 255,
+      "ymax": 252,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00053.jpg": [
+    {
+      "xmin": 181,
+      "ymin": 144,
+      "xmax": 290,
+      "ymax": 300,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00054.jpg": [
+    {
+      "xmin": 193,
+      "ymin": 156,
+      "xmax": 280,
+      "ymax": 277,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00055.jpg": [
+    {
+      "xmin": 195,
+      "ymin": 163,
+      "xmax": 269,
+      "ymax": 268,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00056.jpg": [
+    {
+      "xmin": 293,
+      "ymin": 138,
+      "xmax": 344,
+      "ymax": 204,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00057.jpg": [
+    {
+      "xmin": 313,
+      "ymin": 79,
+      "xmax": 392,
+      "ymax": 245,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00058.jpg": [
+    {
+      "xmin": 380,
+      "ymin": 99,
+      "xmax": 443,
+      "ymax": 174,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00059.jpg": [
+    {
+      "xmin": 412,
+      "ymin": 85,
+      "xmax": 478,
+      "ymax": 164,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00060.jpg": [
+    {
+      "xmin": 456,
+      "ymin": 62,
+      "xmax": 505,
+      "ymax": 173,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00061.jpg": [
+    {
+      "xmin": 467,
+      "ymin": 61,
+      "xmax": 548,
+      "ymax": 184,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00062.jpg": [
+    {
+      "xmin": 459,
+      "ymin": 43,
+      "xmax": 513,
+      "ymax": 122,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00063.jpg": [
+    {
+      "xmin": 459,
+      "ymin": 29,
+      "xmax": 508,
+      "ymax": 93,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00064.jpg": [
+    {
+      "xmin": 448,
+      "ymin": 47,
+      "xmax": 490,
+      "ymax": 107,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00065.jpg": [
+    {
+      "xmin": 451,
+      "ymin": 62,
+      "xmax": 488,
+      "ymax": 126,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00066.jpg": [
+    {
+      "xmin": 425,
+      "ymin": 68,
+      "xmax": 509,
+      "ymax": 172,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00067.jpg": [
+    {
+      "xmin": 399,
+      "ymin": 76,
+      "xmax": 508,
+      "ymax": 187,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00068.jpg": [
+    {
+      "xmin": 388,
+      "ymin": 94,
+      "xmax": 502,
+      "ymax": 199,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00069.jpg": [
+    {
+      "xmin": 413,
+      "ymin": 116,
+      "xmax": 450,
+      "ymax": 173,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00070.jpg": [
+    {
+      "xmin": 414,
+      "ymin": 118,
+      "xmax": 451,
+      "ymax": 172,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00071.jpg": [
+    {
+      "xmin": 410,
+      "ymin": 107,
+      "xmax": 449,
+      "ymax": 164,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00072.jpg": [
+    {
+      "xmin": 390,
+      "ymin": 88,
+      "xmax": 459,
+      "ymax": 182,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00073.jpg": [
+    {
+      "xmin": 377,
+      "ymin": 53,
+      "xmax": 439,
+      "ymax": 153,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00074.jpg": [
+    {
+      "xmin": 327,
+      "ymin": 0,
+      "xmax": 402,
+      "ymax": 66,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00075.jpg": [
+    {
+      "xmin": 323,
+      "ymin": 0,
+      "xmax": 391,
+      "ymax": 64,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00076.jpg": [
+    {
+      "xmin": 284,
+      "ymin": 0,
+      "xmax": 364,
+      "ymax": 88,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00077.jpg": [
+    {
+      "xmin": 284,
+      "ymin": 0,
+      "xmax": 369,
+      "ymax": 109,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00078.jpg": [
+    {
+      "xmin": 285,
+      "ymin": 9,
+      "xmax": 370,
+      "ymax": 108,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00079.jpg": [
+    {
+      "xmin": 290,
+      "ymin": 11,
+      "xmax": 375,
+      "ymax": 118,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00080.jpg": [
+    {
+      "xmin": 311,
+      "ymin": 36,
+      "xmax": 396,
+      "ymax": 145,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00081.jpg": [
+    {
+      "xmin": 245,
+      "ymin": 41,
+      "xmax": 307,
+      "ymax": 116,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00082.jpg": [
+    {
+      "xmin": 210,
+      "ymin": 49,
+      "xmax": 273,
+      "ymax": 116,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00083.jpg": [
+    {
+      "xmin": 209,
+      "ymin": 47,
+      "xmax": 270,
+      "ymax": 118,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00084.jpg": [
+    {
+      "xmin": 199,
+      "ymin": 37,
+      "xmax": 291,
+      "ymax": 164,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00085.jpg": [
+    {
+      "xmin": 204,
+      "ymin": 53,
+      "xmax": 306,
+      "ymax": 174,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00086.jpg": [
+    {
+      "xmin": 239,
+      "ymin": 79,
+      "xmax": 295,
+      "ymax": 171,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00087.jpg": [
+    {
+      "xmin": 247,
+      "ymin": 78,
+      "xmax": 303,
+      "ymax": 172,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00088.jpg": [
+    {
+      "xmin": 247,
+      "ymin": 83,
+      "xmax": 376,
+      "ymax": 205,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00089.jpg": [
+    {
+      "xmin": 248,
+      "ymin": 80,
+      "xmax": 376,
+      "ymax": 206,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00090.jpg": [
+    {
+      "xmin": 261,
+      "ymin": 63,
+      "xmax": 353,
+      "ymax": 193,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00091.jpg": [
+    {
+      "xmin": 287,
+      "ymin": 59,
+      "xmax": 377,
+      "ymax": 195,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00092.jpg": [
+    {
+      "xmin": 328,
+      "ymin": 114,
+      "xmax": 378,
+      "ymax": 192,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00093.jpg": [
+    {
+      "xmin": 316,
+      "ymin": 113,
+      "xmax": 418,
+      "ymax": 215,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00094.jpg": [],
+  "candle_raw/candle_00095.jpg": [
+    {
+      "xmin": 321,
+      "ymin": 115,
+      "xmax": 389,
+      "ymax": 215,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00096.jpg": [
+    {
+      "xmin": 334,
+      "ymin": 121,
+      "xmax": 378,
+      "ymax": 192,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00097.jpg": [
+    {
+      "xmin": 320,
+      "ymin": 113,
+      "xmax": 389,
+      "ymax": 215,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00098.jpg": [
+    {
+      "xmin": 334,
+      "ymin": 121,
+      "xmax": 379,
+      "ymax": 192,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00099.jpg": [
+    {
+      "xmin": 322,
+      "ymin": 118,
+      "xmax": 389,
+      "ymax": 215,
+      "class_name": "fire"
+    }
+  ],
+  "candle_raw/candle_00100.jpg": [
+    {
+      "xmin": 318,
+      "ymin": 111,
+      "xmax": 390,
+      "ymax": 213,
+      "class_name": "fire"
+    }
+  ],
+  "negatives/neg_00000.jpg": [],
+  "negatives/neg_00001.jpg": [],
+  "negatives/neg_00002.jpg": [],
+  "negatives/neg_00003.jpg": [],
+  "negatives/neg_00004.jpg": [],
+  "negatives/neg_00005.jpg": [],
+  "negatives/neg_00006.jpg": [],
+  "negatives/neg_00007.jpg": [],
+  "negatives/neg_00008.jpg": [],
+  "negatives/neg_00009.jpg": [],
+  "negatives/neg_00010.jpg": [],
+  "negatives/neg_00011.jpg": [],
+  "negatives/neg_00012.jpg": [],
+  "negatives/neg_00013.jpg": [],
+  "negatives/neg_00014.jpg": [],
+  "negatives/neg_00015.jpg": [],
+  "negatives/neg_00016.jpg": [],
+  "negatives/neg_00017.jpg": [],
+  "negatives/neg_00018.jpg": [],
+  "negatives/neg_00019.jpg": [],
+  "negatives/neg_00020.jpg": [],
+  "negatives/neg_00021.jpg": [],
+  "negatives/neg_00022.jpg": [],
+  "negatives/neg_00023.jpg": [],
+  "negatives/neg_00024.jpg": [],
+  "negatives/neg_00025.jpg": [],
+  "negatives/neg_00026.jpg": [],
+  "negatives/neg_00027.jpg": [],
+  "negatives/neg_00028.jpg": [],
+  "negatives/neg_00029.jpg": [],
+  "negatives/neg_00030.jpg": [],
+  "negatives/neg_00031.jpg": [],
+  "negatives/neg_00032.jpg": [],
+  "negatives/neg_00033.jpg": [],
+  "negatives/neg_00034.jpg": [],
+  "negatives/neg_00035.jpg": [],
+  "negatives/neg_00036.jpg": [],
+  "negatives/neg_00037.jpg": [],
+  "negatives/neg_00038.jpg": [],
+  "negatives/neg_00039.jpg": [],
+  "negatives/neg_00040.jpg": [],
+  "negatives/neg_00041.jpg": [],
+  "negatives/neg_00042.jpg": [],
+  "negatives/neg_00043.jpg": [],
+  "negatives/neg_00044.jpg": [],
+  "negatives/neg_00045.jpg": [],
+  "negatives/neg_00046.jpg": [],
+  "negatives/neg_00047.jpg": [],
+  "negatives/neg_00048.jpg": [],
+  "negatives/neg_00049.jpg": [],
+  "negatives/neg_00050.jpg": [],
+  "negatives/neg_00051.jpg": [],
+  "negatives/neg_00052.jpg": [],
+  "negatives/neg_00053.jpg": [],
+  "negatives/neg_00054.jpg": [],
+  "negatives/neg_00055.jpg": [],
+  "negatives/neg_00056.jpg": [],
+  "negatives/neg_00057.jpg": [],
+  "negatives/neg_00058.jpg": [],
+  "negatives/neg_00059.jpg": [],
+  "negatives/neg_00060.jpg": [],
+  "negatives/neg_00061.jpg": [],
+  "negatives/neg_00062.jpg": [],
+  "negatives/neg_00063.jpg": [],
+  "negatives/neg_00064.jpg": [],
+  "negatives/neg_00065.jpg": [],
+  "negatives/neg_00066.jpg": [],
+  "negatives/neg_00067.jpg": [],
+  "negatives/neg_00068.jpg": [],
+  "negatives/neg_00069.jpg": [],
+  "negatives/neg_00070.jpg": [],
+  "negatives/neg_00071.jpg": []
+}

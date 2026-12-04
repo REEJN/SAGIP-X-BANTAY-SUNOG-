@@ -1,0 +1,104 @@
+{
+  "generator": "bantay_sunog.training.synthetic_fire_dataset",
+  "image_size": [
+    640,
+    360
+  ],
+  "model_input_size": [
+    300,
+    300
+  ],
+  "labels": [
+    "fire"
+  ],
+  "noise_profile": {
+    "name": "calibrated_real_camera_sample",
+    "luma_noise_std": [
+      2.5,
+      12.0
+    ],
+    "chroma_noise_std": [
+      2.0,
+      7.5
+    ],
+    "shot_noise_scale": [
+      0.35,
+      1.15
+    ],
+    "row_banding_std": [
+      0.84,
+      3.03
+    ],
+    "jpeg_quality": [
+      36,
+      76
+    ],
+    "sharpen_amount": [
+      0.2,
+      0.78
+    ],
+    "blur_sigma": [
+      0.0,
+      1.05
+    ],
+    "motion_blur_prob": 0.25,
+    "motion_kernel_range": [
+      3,
+      7
+    ],
+    "gamma_range": [
+      0.74,
+      1.32
+    ],
+    "vignette_strength": [
+      0.08,
+      0.3
+    ],
+    "wb_shift_range": [
+      -8.0,
+      8.0
+    ],
+    "chroma_subsample_prob": 0.65
+  },
+  "negative_ratio": 0.25,
+  "seed": 42,
+  "calibration_samples": 100,
+  "splits": {
+    "train": {
+      "images": 420,
+      "positive_images": 323,
+      "negative_images": 97,
+      "total_boxes": 426,
+      "style_counts": {
+        "pan_or_trash_fire": 176,
+        "candle_small": 124,
+        "spread_blaze": 82,
+        "printed_target": 44
+      }
+    },
+    "val": {
+      "images": 90,
+      "positive_images": 70,
+      "negative_images": 20,
+      "total_boxes": 91,
+      "style_counts": {
+        "pan_or_trash_fire": 38,
+        "spread_blaze": 17,
+        "candle_small": 27,
+        "printed_target": 9
+      }
+    },
+    "test": {
+      "images": 90,
+      "positive_images": 64,
+      "negative_images": 26,
+      "total_boxes": 91,
+      "style_counts": {
+        "spread_blaze": 10,
+        "printed_target": 16,
+        "candle_small": 29,
+        "pan_or_trash_fire": 36
+      }
+    }
+  }
+}

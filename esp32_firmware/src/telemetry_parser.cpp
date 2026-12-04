@@ -6,7 +6,7 @@ TelemetryParser::TelemetryParser() : _rxIndex(0), _newMsgParsed(false), _hasComm
 
 void TelemetryParser::begin() {
     // Configure UART2 with Pi baud rate and GPIO pins (expanded RX buffer to avoid packet drops)
-    Serial2.setRxBufferSize(512);
+    Serial2.setRxBufferSize(1024);
     Serial2.begin(UART_PI_BAUD, SERIAL_8N1, PIN_UART2_RX, PIN_UART2_TX);
 }
 
@@ -21,6 +21,10 @@ bool TelemetryParser::update() {
                 _rxBuffer[_rxIndex] = '\0';
                 _parseJsonLine(_rxBuffer);
                 _rxIndex = 0;
+                // Yield immediately so loop() executes each queued command without overwriting _pendingCommand
+                if (_hasCommand) {
+                    break;
+                }
             }
         } else {
             if (_rxIndex < sizeof(_rxBuffer) - 1) {
@@ -32,6 +36,12 @@ bool TelemetryParser::update() {
         }
     }
 
+    return _newMsgParsed;
+}
+
+bool TelemetryParser::parseLine(const char* line) {
+    _newMsgParsed = false;
+    _parseJsonLine(line);
     return _newMsgParsed;
 }
 
@@ -195,6 +205,15 @@ void TelemetryParser::_parseJsonLine(const char* line) {
             _currentTarget.frame_dims[1] = frame[1];
         }
 
+        _currentTarget.last_update_ms = now;
+        _currentTarget.valid = true;
+        _newMsgParsed = true;
+
+    } else if (strcmp(eventStr, "FIRE_HOLD") == 0) {
+        _currentTarget.event = EVENT_FIRE_HOLD;
+        if (doc["confidence"].is<float>()) _currentTarget.confidence = doc["confidence"].as<float>();
+        if (doc["x"].is<float>()) _currentTarget.x = doc["x"].as<float>();
+        if (doc["y"].is<float>()) _currentTarget.y = doc["y"].as<float>();
         _currentTarget.last_update_ms = now;
         _currentTarget.valid = true;
         _newMsgParsed = true;

@@ -22,6 +22,7 @@ public:
      * @return True if a new valid message was parsed this cycle, False otherwise.
      */
     bool update();
+    bool parseLine(const char* line);
 
     const VisionTarget& getTarget() const { return _currentTarget; }
     bool isTargetFresh() const;

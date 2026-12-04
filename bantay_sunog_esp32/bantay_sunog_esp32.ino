@@ -21,6 +21,30 @@ static RobotState currentState = STATE_INIT;
 static uint32_t stateEnterMs = 0;
 static uint32_t lastRoamTurnMs = 0;
 static bool roamingTurnLeft = true;
+static bool avoidingObstacle = false;
+static bool avoidReversing = false;
+static uint32_t avoidStartMs = 0;
+static uint32_t lastAvoidEndMs = 0;
+static float avoidStartYawDeg = 0.0f;
+static uint32_t lastTinyMlMs = 0;
+static int16_t lastTinyMlLeft = SPEED_SEARCH_ROAM;
+static int16_t lastTinyMlRight = SPEED_SEARCH_ROAM;
+static int8_t lastAlignDir = 0;
+static uint32_t alignSwitchHoldUntilMs = 0;
+static bool hwFlameRejected = false;
+static bool forceTurnAfterReject = false;
+static uint32_t visionIgnoreUntilMs = 0;
+static float lastKnownFireX = 0.50f;
+static int lastKnownFireTilt = SERVO_TILT_HOME;
+static uint32_t reacquireUntilMs = 0;
+static int8_t reacquireYawDir = 1;
+static uint32_t fireHoldEnterMs = 0;
+
+static float angleDiffDeg(float a, float b) {
+    float d = fabsf(a - b);
+    while (d > 360.0f) d -= 360.0f;
+    return (d > 180.0f) ? (360.0f - d) : d;
+}
 
 void transitionTo(RobotState newState) {
     if (currentState != newState) {
@@ -29,9 +53,20 @@ void transitionTo(RobotState newState) {
                       robotStateToString(newState));
         currentState = newState;
         stateEnterMs = millis();
+        avoidingObstacle = false;
+        avoidReversing = false;
+        lastAlignDir = 0;
+        alignSwitchHoldUntilMs = 0;
+        fireHoldEnterMs = 0;
         if (newState == STATE_IDLE || newState == STATE_BOOT_WAIT_PI) {
             motorCtrl.stop();
             servoCtrl.home();
+            hwFlameRejected = false;
+            forceTurnAfterReject = false;
+            visionIgnoreUntilMs = 0;
+            reacquireUntilMs = 0;
+        } else if (newState == STATE_ALIGNING || newState == STATE_APPROACHING || newState == STATE_EXTINGUISHING) {
+            reacquireUntilMs = 0;
         }
     }
 }
@@ -57,10 +92,10 @@ void printTestMenu() {
     Serial.println("   d      : Pivot Right (0.8 sec test)");
     Serial.println("   x      : Emergency STOP motors");
     Serial.println(" [TILT SERVO]");
-    Serial.println("   u      : Tilt UP (+10 degrees)");
-    Serial.println("   j      : Tilt DOWN (-10 degrees)");
-    Serial.println("   h      : Tilt Level / HOME (90 degrees)");
-    Serial.println("   sweep  : Test smooth servo sweep (45 to 135 deg)");
+    Serial.println("   u      : Tilt UP (-10 deg physical pitch, or + if tilt_invert)");
+    Serial.println("   j      : Tilt DOWN (+10 deg physical pitch, or - if tilt_invert)");
+    Serial.printf("   h      : Tilt Level / HOME (%d degrees)\n", SERVO_TILT_HOME);
+    Serial.println("   sweep  : Test smooth servo sweep (tilt_min to tilt_max)");
     Serial.println(" [SUPPRESSION]");
     Serial.println("   f      : Trigger Extinguisher Can Servo (1.0 sec test burst)");
     Serial.println(" [SENSORS]");
@@ -99,7 +134,7 @@ void executeCommand(String cmd) {
         Serial.println("\n========== HC-SR04 ULTRASONIC SENSOR HARDWARE PIN DIAGNOSTIC ==========");
         uint8_t trigs[3] = {PIN_TRIG_FRONT, PIN_TRIG_LEFT, PIN_TRIG_RIGHT};
         uint8_t echos[3] = {PIN_ECHO_FRONT, PIN_ECHO_LEFT, PIN_ECHO_RIGHT};
-        const char* names[3] = {"FRONT (Trig 4 / Echo 36 VP)", "LEFT (Trig 32 / Echo 39 VN)", "RIGHT (Trig 33 / Echo 35)"};
+        const char* names[3] = {"FRONT (Trig 4 / Echo 5)", "LEFT (Trig 32 / Echo 2)", "RIGHT (Trig 33 / Echo 12)"};
 
         for (int i = 0; i < 3; i++) {
             uint8_t tPin = trigs[i];
@@ -184,12 +219,10 @@ void executeCommand(String cmd) {
         servoCtrl.releaseExtinguisher();
         Serial.println("[CMD] STOP: All actuators halted.");
     } else if (cmd.equalsIgnoreCase("u")) {
-        int newAngle = servoCtrl.getAngle() + 10;
-        servoCtrl.setAngle(newAngle);
+        servoCtrl.stepTiltUp(10);
         Serial.printf("[CMD] Tilt UP: %d deg\n", servoCtrl.getAngle());
     } else if (cmd.equalsIgnoreCase("j")) {
-        int newAngle = servoCtrl.getAngle() - 10;
-        servoCtrl.setAngle(newAngle);
+        servoCtrl.stepTiltDown(10);
         Serial.printf("[CMD] Tilt DOWN: %d deg\n", servoCtrl.getAngle());
     } else if (cmd.equalsIgnoreCase("h")) {
         servoCtrl.home();
@@ -200,10 +233,10 @@ void executeCommand(String cmd) {
         Serial.printf("[CMD] Tilt turret set to %d deg\n", servoCtrl.getAngle());
     } else if (cmd.equalsIgnoreCase("sweep")) {
         Serial.println("[TEST] Executing full servo sweep...");
-        for (int a = 90; a >= SERVO_TILT_MIN; a -= 2) { servoCtrl.setAngle(a); delay(20); }
-        for (int a = SERVO_TILT_MIN; a <= SERVO_TILT_MAX; a += 2) { servoCtrl.setAngle(a); delay(20); }
-        for (int a = SERVO_TILT_MAX; a >= SERVO_TILT_HOME; a -= 2) { servoCtrl.setAngle(a); delay(20); }
-        Serial.println("[TEST] Sweep complete. Restored to 90 deg.");
+        for (int a = calMgr.config.tilt_home; a >= calMgr.config.tilt_min; a -= 2) { servoCtrl.setAngle(a); delay(20); }
+        for (int a = calMgr.config.tilt_min; a <= calMgr.config.tilt_max; a += 2) { servoCtrl.setAngle(a); delay(20); }
+        for (int a = calMgr.config.tilt_max; a >= calMgr.config.tilt_home; a -= 2) { servoCtrl.setAngle(a); delay(20); }
+        Serial.printf("[TEST] Sweep complete. Restored to %d deg.\n", servoCtrl.getAngle());
     } else if (cmd.equalsIgnoreCase("f")) {
         transitionTo(STATE_MANUAL_TEST);
         Serial.println("[TEST] Squeezing Fire Extinguisher Can Trigger (MG996R on GPIO 23) for 1.0 second...");
@@ -278,17 +311,40 @@ void executeCommand(String cmd) {
         transitionTo(STATE_MANUAL_TEST);
         sensorMgr.calibrateImu(60);
     } else if (cmd.equalsIgnoreCase("cal save")) {
-        calMgr.save();
-        Serial.println("[CAL] Successfully committed to NVS flash memory.");
-        Serial2.println("{\"type\":\"ESP32_ACK\",\"msg\":\"CAL_SAVED\"}");
-        Serial2.println(calMgr.toJson());
+        if (calMgr.save()) {
+            servoCtrl.home();
+            Serial.println("[CAL] Successfully committed to NVS flash memory.");
+            Serial2.println("{\"type\":\"ESP32_ACK\",\"msg\":\"CAL_SAVED\"}");
+            Serial2.println(calMgr.toJson());
+        } else {
+            Serial.println("[CAL ERROR] Failed to commit calibration to NVS flash!");
+            Serial2.println("{\"type\":\"ESP32_ERR\",\"msg\":\"CAL_SAVE_FAILED\"}");
+        }
     } else if (cmd.equalsIgnoreCase("cal reset")) {
         calMgr.resetDefaults();
-        calMgr.save();
-        servoCtrl.home();
-        Serial.println("[CAL] Restored factory defaults & saved to NVS flash.");
-        Serial2.println("{\"type\":\"ESP32_ACK\",\"msg\":\"CAL_RESET\"}");
-        Serial2.println(calMgr.toJson());
+        if (calMgr.save()) {
+            servoCtrl.home();
+            Serial.println("[CAL] Restored factory defaults & saved to NVS flash.");
+            Serial2.println("{\"type\":\"ESP32_ACK\",\"msg\":\"CAL_RESET\"}");
+            Serial2.println(calMgr.toJson());
+        } else {
+            Serial.println("[CAL ERROR] Failed to save reset defaults to NVS flash!");
+            Serial2.println("{\"type\":\"ESP32_ERR\",\"msg\":\"CAL_SAVE_FAILED\"}");
+        }
+    } else if (cmd.startsWith("cal stage ") || cmd.startsWith("CAL STAGE ")) {
+        String rest = cmd.substring(10);
+        rest.trim();
+        int spaceIdx = rest.indexOf(' ');
+        if (spaceIdx > 0) {
+            String key = rest.substring(0, spaceIdx);
+            String val = rest.substring(spaceIdx + 1);
+            key.trim(); val.trim();
+            if (calMgr.setParam(key, val)) {
+                Serial.printf("[CAL] Staged '%s' = '%s' (awaiting cal save)\n", key.c_str(), val.c_str());
+            } else {
+                Serial.printf("[CAL] Failed to stage: Unknown key '%s'\n", key.c_str());
+            }
+        }
     } else if (cmd.startsWith("cal set ") || cmd.startsWith("CAL SET ")) {
         String rest = cmd.substring(8);
         rest.trim();
@@ -298,10 +354,15 @@ void executeCommand(String cmd) {
             String val = rest.substring(spaceIdx + 1);
             key.trim(); val.trim();
             if (calMgr.setParam(key, val)) {
-                calMgr.save();
-                Serial.printf("[CAL] Parameter '%s' set to '%s' (SAVED TO NVS)\n", key.c_str(), val.c_str());
-                Serial2.printf("{\"type\":\"ESP32_ACK\",\"msg\":\"CAL_PARAM_SET\",\"key\":\"%s\",\"val\":%s}\n", key.c_str(), val.c_str());
-                Serial2.println(calMgr.toJson());
+                if (calMgr.save()) {
+                    servoCtrl.home();
+                    Serial.printf("[CAL] Parameter '%s' set to '%s' (SAVED TO NVS)\n", key.c_str(), val.c_str());
+                    Serial2.printf("{\"type\":\"ESP32_ACK\",\"msg\":\"CAL_PARAM_SET\",\"key\":\"%s\",\"val\":%s}\n", key.c_str(), val.c_str());
+                    Serial2.println(calMgr.toJson());
+                } else {
+                    Serial.printf("[CAL ERROR] Parameter '%s' updated in RAM but NVS save failed!\n", key.c_str());
+                    Serial2.println("{\"type\":\"ESP32_ERR\",\"msg\":\"CAL_SAVE_FAILED\"}");
+                }
             } else {
                 Serial.printf("[CAL] Failed: Unknown key '%s'\n", key.c_str());
             }
@@ -322,7 +383,9 @@ void executeCommand(String cmd) {
         }
     } else if (cmd.startsWith("cal tilt ") || cmd.startsWith("CAL TILT ")) {
         int angle = cmd.substring(9).toInt();
-        calMgr.config.tilt_home = constrain(angle, 45, 135);
+        int lo = min((int)calMgr.config.tilt_min, (int)calMgr.config.tilt_max);
+        int hi = max((int)calMgr.config.tilt_min, (int)calMgr.config.tilt_max);
+        calMgr.config.tilt_home = constrain(angle, lo, hi);
         calMgr.save();
         servoCtrl.home();
         Serial.printf("[CAL] Tilt home angle set to %d deg (SAVED TO NVS)\n", calMgr.config.tilt_home);
@@ -351,7 +414,14 @@ void handleSerialCommands() {
         if (c == '\r' || c == '\n') {
             serialInputBuffer.trim();
             if (serialInputBuffer.length() > 0) {
-                executeCommand(serialInputBuffer);
+                if (serialInputBuffer.startsWith("{")) {
+                    parser.parseLine(serialInputBuffer.c_str());
+                    if (parser.hasCommand()) {
+                        executeCommand(parser.getCommand());
+                    }
+                } else {
+                    executeCommand(serialInputBuffer);
+                }
                 serialInputBuffer = "";
             }
         } else {
@@ -416,9 +486,10 @@ void loop() {
         executeCommand(parser.getCommand());
     }
 
-    // 2. Poll sensors (ultrasonic round-robin, flame sensor) and update servos
+    // 2. Poll sensors (ultrasonic round-robin, flame sensor) and update servos/motors
     sensorMgr.update();
     servoCtrl.update();
+    motorCtrl.update();
 
     const VisionTarget& target = parser.getTarget();
     bool targetFresh = parser.isTargetFresh();
@@ -473,53 +544,175 @@ void loop() {
         // STATE_SEARCHING: Autonomous Patrol & Room Sweep with Obstacle Avoidance
         // =====================================================================
         case STATE_SEARCHING: {
-            // Check for confirmed fire target from vision subsystem
-            if (targetFresh && target.event == EVENT_FIRE_CONFIRMED) {
+            bool visionIgnored = ((int32_t)(visionIgnoreUntilMs - now) > 0);
+            if (forceTurnAfterReject) {
+                forceTurnAfterReject = false;
+                avoidingObstacle = true;
+                avoidReversing = false;
+                avoidStartMs = now;
+                avoidStartYawDeg = sensorMgr.getYaw();
+                roamingTurnLeft = (sensorMgr.getLeftDistance() >= sensorMgr.getRightDistance());
+                Serial.printf("[NAV] False target rejected -> Turning %s & resuming patrol (ignoring camera for 5s)\n",
+                              roamingTurnLeft ? "LEFT" : "RIGHT");
+            }
+
+            // Check for confirmed/held fire target from vision subsystem (skip during post-rejection backoff)
+            if (!visionIgnored && targetFresh && (target.event == EVENT_FIRE_CONFIRMED || target.event == EVENT_FIRE_HOLD)) {
                 motorCtrl.stop();
+                reacquireUntilMs = 0;
                 transitionTo(STATE_ALIGNING);
                 break;
-            } else if (targetFresh && target.event == EVENT_FIRE_CANDIDATE) {
+            } else if (!visionIgnored && targetFresh && target.event == EVENT_FIRE_CANDIDATE) {
+                reacquireUntilMs = 0;
                 transitionTo(STATE_TRACKING_CANDIDATE);
                 break;
             }
 
-            // TinyML Neural Navigation Policy vs Legacy Rule-Based FSM
+            // Local target recovery window after transient vision drop: pause wheels & scan near last fire angle
+            if (!visionIgnored && !avoidingObstacle && (int32_t)(reacquireUntilMs - now) > 0) {
+                float fD = sensorMgr.getFrontDistance();
+                float lD = sensorMgr.getLeftDistance();
+                float rD = sensorMgr.getRightDistance();
+                bool crit = (fD > 0.0f && fD <= OBSTACLE_CRITICAL_STOP_CM) ||
+                            (lD > 0.0f && lD <= OBSTACLE_CRITICAL_STOP_CM) ||
+                            (rD > 0.0f && rD <= OBSTACLE_CRITICAL_STOP_CM);
+                if (crit) {
+                    reacquireUntilMs = 0;
+                } else {
+                    uint32_t rem = reacquireUntilMs - now;
+                    if (rem > 1500) {
+                        // First 700ms: hold stationary and sweep tilt around last known fire pitch
+                        motorCtrl.stop();
+                        servoCtrl.updateLocalSweep(lastKnownFireTilt, 12, 65);
+                    } else {
+                        // Remaining 1500ms: gentle pulsed turn toward last known fire azimuth
+                        uint32_t phase = (now / 260) % 2;
+                        if (phase == 0) {
+                            if (reacquireYawDir < 0) motorCtrl.pivotLeft(SPEED_MIN_THRESHOLD);
+                            else motorCtrl.pivotRight(SPEED_MIN_THRESHOLD);
+                        } else {
+                            motorCtrl.stop();
+                        }
+                        servoCtrl.updateLocalSweep(lastKnownFireTilt, 10, 75);
+                    }
+                    break;
+                }
+            }
+
+            // 1. Committed 160mm-Radius & 2kg-Calibrated Obstacle Avoidance
+            // Catches front walls, BOTH-side walls, critical proximity, or >=2 sensors seeing a corner/wall
+            float frontDist = sensorMgr.getFrontDistance();
+            float leftDist = sensorMgr.getLeftDistance();
+            float rightDist = sensorMgr.getRightDistance();
+            float obsFrontThresh = max(calMgr.config.obstacle_front_cm, 34.0f);
+            float obsSideThresh = max(calMgr.config.obstacle_side_cm, 26.0f);
+
+            bool frontBlocked = (frontDist > 0.0f && frontDist <= obsFrontThresh);
+            bool leftBlocked = (leftDist > 0.0f && leftDist <= obsSideThresh);
+            bool rightBlocked = (rightDist > 0.0f && rightDist <= obsSideThresh);
+            bool bothSidesBlocked = (leftBlocked && rightBlocked);
+            bool criticalBlocked = (frontDist > 0.0f && frontDist <= OBSTACLE_CRITICAL_STOP_CM) ||
+                                   (leftDist > 0.0f && leftDist <= OBSTACLE_CRITICAL_STOP_CM) ||
+                                   (rightDist > 0.0f && rightDist <= OBSTACLE_CRITICAL_STOP_CM);
+            int closeCount = (frontDist > 0.0f && frontDist <= obsFrontThresh + 6.0f ? 1 : 0) +
+                             (leftDist > 0.0f && leftDist <= obsSideThresh + 6.0f ? 1 : 0) +
+                             (rightDist > 0.0f && rightDist <= obsSideThresh + 6.0f ? 1 : 0);
+
+            if (!avoidingObstacle && (frontBlocked || bothSidesBlocked || criticalBlocked || closeCount >= 2)) {
+                avoidingObstacle = true;
+                avoidStartMs = now;
+                avoidStartYawDeg = sensorMgr.getYaw();
+                // Reverse first if wall is already near the 160mm radius so chassis has room to swing
+                avoidReversing = (criticalBlocked || bothSidesBlocked || frontDist <= 24.0f);
+                // Keep turn direction locked across back-to-back obstacle retries to prevent Left/Right shaking
+                if (now - lastAvoidEndMs > 1600) {
+                    roamingTurnLeft = (leftDist >= rightDist);
+                }
+                motorCtrl.stop();
+                Serial.printf("[NAV] Wall guard (F=%.1f L=%.1f R=%.1f) -> %sPivot %s\n",
+                              frontDist, leftDist, rightDist,
+                              avoidReversing ? "Reverse + " : "",
+                              roamingTurnLeft ? "LEFT" : "RIGHT");
+            }
+
+            if (avoidingObstacle) {
+                uint32_t elapsed = now - avoidStartMs;
+                if (avoidReversing && elapsed < 280) {
+                    motorCtrl.reverse(SPEED_SEARCH_ROAM);
+                    break;
+                }
+                if (avoidReversing) {
+                    avoidReversing = false;
+                    avoidStartMs = now;
+                    avoidStartYawDeg = sensorMgr.getYaw();
+                    motorCtrl.stop();
+                }
+
+                float yawDelta = angleDiffDeg(sensorMgr.getYaw(), avoidStartYawDeg);
+                bool minTimeMet = (now - avoidStartMs >= 450);
+                bool yawMet = (!sensorMgr.isMpuConnected() || yawDelta >= 35.0f);
+                bool pathClear = (frontDist > obsFrontThresh + 14.0f) && !bothSidesBlocked && !criticalBlocked;
+
+                if ((minTimeMet && yawMet && pathClear) || (now - avoidStartMs >= 2400)) {
+                    avoidingObstacle = false;
+                    lastAvoidEndMs = now;
+                } else {
+                    if (roamingTurnLeft) {
+                        motorCtrl.pivotLeft(SPEED_OBSTACLE_TURN);
+                    } else {
+                        motorCtrl.pivotRight(SPEED_OBSTACLE_TURN);
+                    }
+                    break;
+                }
+            }
+
+            // 2. Single-Side +/-60 deg Clearance Guard (slow down & steer cleanly away before 160mm radius scrapes)
+            if (leftBlocked && !rightBlocked) {
+                motorCtrl.driveSteer(110, 55);
+                servoCtrl.updateSearchSweep();
+                break;
+            } else if (rightBlocked && !leftBlocked) {
+                motorCtrl.driveSteer(110, -55);
+                servoCtrl.updateSearchSweep();
+                break;
+            }
+
+            // 3. Open-Space Roaming: Rate-limited TinyML Policy (20Hz) with anti-oscillation guard
             #if USE_TINYML_NAV
-            int16_t pwm_l = 0;
-            int16_t pwm_r = 0;
-            nav_model_predict_from_sensors(
-                sensorMgr.getFrontDistance() / 100.0f,
-                sensorMgr.getLeftDistance() / 100.0f,
-                sensorMgr.getRightDistance() / 100.0f,
-                0.0f, 5.0f, false, 0.0f,
-                &pwm_l, &pwm_r
-            );
-            motorCtrl.setRawMotors(pwm_l, pwm_r);
+            if (now - lastTinyMlMs >= 50) {
+                lastTinyMlMs = now;
+                int16_t pwm_l = 0;
+                int16_t pwm_r = 0;
+                float gyroZRad = sensorMgr.getYawRateDeg() * (3.14159265f / 180.0f);
+                nav_model_predict_from_sensors(
+                    frontDist / 100.0f,
+                    leftDist / 100.0f,
+                    rightDist / 100.0f,
+                    0.0f, 5.0f, false, gyroZRad,
+                    &pwm_l, &pwm_r
+                );
+                // Prevent TinyML gyro noise from commanding sudden reverse/twitch while open space is clear
+                if (frontDist > (obsFrontThresh + 14.0f)) {
+                    if (pwm_l < 0) pwm_l = 0;
+                    if (pwm_r < 0) pwm_r = 0;
+                    if (abs(pwm_l - pwm_r) < 28) {
+                        pwm_l = SPEED_SEARCH_ROAM;
+                        pwm_r = SPEED_SEARCH_ROAM;
+                    } else if (pwm_l < SPEED_SEARCH_ROAM || pwm_r < SPEED_SEARCH_ROAM) {
+                        int16_t boost = SPEED_SEARCH_ROAM - min(pwm_l, pwm_r);
+                        pwm_l = constrain(pwm_l + boost, SPEED_MIN_THRESHOLD, 210);
+                        pwm_r = constrain(pwm_r + boost, SPEED_MIN_THRESHOLD, 210);
+                    }
+                }
+                lastTinyMlLeft = pwm_l;
+                lastTinyMlRight = pwm_r;
+            }
+            motorCtrl.setRawMotors(lastTinyMlLeft, lastTinyMlRight);
             servoCtrl.updateSearchSweep();
             #else
-            // Obstacle Avoidance Navigation
-            if (sensorMgr.isFrontBlocked()) {
-                // Front obstacle detected! Decide which way to turn
-                if (now - lastRoamTurnMs > 600) {
-                    roamingTurnLeft = (sensorMgr.getLeftDistance() >= sensorMgr.getRightDistance());
-                    lastRoamTurnMs = now;
-                }
-                if (roamingTurnLeft) {
-                    motorCtrl.pivotLeft(SPEED_OBSTACLE_TURN);
-                } else {
-                    motorCtrl.pivotRight(SPEED_OBSTACLE_TURN);
-                }
-            } else if (sensorMgr.isLeftBlocked()) {
-                // Steer slightly away from left wall
-                motorCtrl.driveSteer(SPEED_SEARCH_ROAM, 40);
-            } else if (sensorMgr.isRightBlocked()) {
-                // Steer slightly away from right wall
-                motorCtrl.driveSteer(SPEED_SEARCH_ROAM, -40);
-            } else {
-                // Path clear - proceed forward and sweep tilt servo to look for flames
-                motorCtrl.forward(SPEED_SEARCH_ROAM);
-                servoCtrl.updateSearchSweep();
-            }
+            // Path clear - proceed forward and sweep tilt servo to look for flames
+            motorCtrl.forward(SPEED_SEARCH_ROAM);
+            servoCtrl.updateSearchSweep();
             #endif
             break;
         }
@@ -528,11 +721,13 @@ void loop() {
         // STATE_TRACKING_CANDIDATE: Decelerate and Observe
         // =====================================================================
         case STATE_TRACKING_CANDIDATE: {
-            if (!targetFresh) {
+            if (!targetFresh || ((int32_t)(visionIgnoreUntilMs - now) > 0)) {
                 transitionTo(STATE_SEARCHING);
                 break;
             }
-            if (target.event == EVENT_FIRE_CONFIRMED) {
+            if (target.event == EVENT_FIRE_CONFIRMED || target.event == EVENT_FIRE_HOLD) {
+                lastKnownFireX = target.x;
+                lastKnownFireTilt = servoCtrl.getAngle();
                 motorCtrl.stop();
                 transitionTo(STATE_ALIGNING);
                 break;
@@ -549,27 +744,60 @@ void loop() {
         // STATE_ALIGNING: In-Place Yaw (Chassis) & Pitch (Servo) Optical Centering
         // =====================================================================
         case STATE_ALIGNING: {
-            if (!targetFresh) {
+            if (!targetFresh || target.event == EVENT_NO_FIRE || target.event == EVENT_FIRE_LOST) {
+                motorCtrl.stop();
+                reacquireUntilMs = now + 2200;
+                reacquireYawDir = (lastKnownFireX < OPTICAL_CENTER_X) ? -1 : 1;
+                Serial.println("[RECOVERY] Target lost during align -> Holding & scanning near last fire azimuth");
                 transitionTo(STATE_SEARCHING);
                 break;
             }
+
+            if (target.event == EVENT_FIRE_HOLD) {
+                motorCtrl.stop();
+                if (fireHoldEnterMs == 0) fireHoldEnterMs = now;
+                if (now - fireHoldEnterMs >= 300) {
+                    servoCtrl.updateLocalSweep(lastKnownFireTilt, 8, 80);
+                }
+                break;
+            }
+            fireHoldEnterMs = 0;
+            lastKnownFireX = target.x;
+            lastKnownFireTilt = servoCtrl.getAngle();
 
             float xError = target.x - OPTICAL_CENTER_X;
             bool xAligned = fabs(xError) <= X_ALIGN_TOLERANCE;
             bool yAligned = servoCtrl.adjustPitch(target.y);
 
             if (!xAligned) {
-                if (xError < 0) {
-                    motorCtrl.pivotLeft(SPEED_PIVOT_ALIGN);
+                int8_t desiredDir = (xError < 0) ? -1 : 1;
+                if (lastAlignDir != 0 && desiredDir != lastAlignDir) {
+                    motorCtrl.stop();
+                    alignSwitchHoldUntilMs = now + 120;
+                }
+                lastAlignDir = desiredDir;
+
+                if ((int32_t)(alignSwitchHoldUntilMs - now) > 0) {
+                    motorCtrl.stop();
                 } else {
-                    motorCtrl.pivotRight(SPEED_PIVOT_ALIGN);
+                    int alignSpeed = constrain(
+                        (int)round(SPEED_MIN_THRESHOLD + (fabs(xError) - X_ALIGN_TOLERANCE) * 140.0f),
+                        SPEED_MIN_THRESHOLD,
+                        SPEED_PIVOT_ALIGN
+                    );
+                    if (desiredDir < 0) {
+                        motorCtrl.pivotLeft((uint8_t)alignSpeed);
+                    } else {
+                        motorCtrl.pivotRight((uint8_t)alignSpeed);
+                    }
                 }
             } else {
+                lastAlignDir = 0;
                 motorCtrl.stop();
             }
 
-            // Once both X (body) and Y (servo) are centered on target
-            if (xAligned && yAligned) {
+            // Once both X (body) and Y (servo) are centered on target, or after 1.5s pitch-align timeout once X is centered
+            if (xAligned && (yAligned || (now - stateEnterMs >= 1500))) {
                 motorCtrl.stop();
                 transitionTo(STATE_APPROACHING);
             }
@@ -580,25 +808,45 @@ void loop() {
         // STATE_APPROACHING: Drive Toward Flame While Maintaining Visual Center
         // =====================================================================
         case STATE_APPROACHING: {
-            if (!targetFresh) {
+            if (!targetFresh || target.event == EVENT_NO_FIRE || target.event == EVENT_FIRE_LOST) {
                 motorCtrl.stop();
+                reacquireUntilMs = now + 2200;
+                reacquireYawDir = (lastKnownFireX < OPTICAL_CENTER_X) ? -1 : 1;
+                Serial.println("[RECOVERY] Target lost during approach -> Holding & scanning near last fire azimuth");
                 transitionTo(STATE_SEARCHING);
                 break;
             }
 
+            if (target.event == EVENT_FIRE_HOLD) {
+                motorCtrl.stop();
+                if (fireHoldEnterMs == 0) fireHoldEnterMs = now;
+                if (now - fireHoldEnterMs >= 300) {
+                    servoCtrl.updateLocalSweep(lastKnownFireTilt, 8, 80);
+                }
+                break;
+            }
+            fireHoldEnterMs = 0;
+            lastKnownFireX = target.x;
+            lastKnownFireTilt = servoCtrl.getAngle();
+
             float frontDist = sensorMgr.getFrontDistance();
+            float leftDist = sensorMgr.getLeftDistance();
+            float rightDist = sensorMgr.getRightDistance();
 
             // Check if we have arrived at extinguishing standoff distance
             if ((frontDist > 0.0f && frontDist <= EXTINGUISH_DISTANCE_CM) ||
-                (target.bbox[2] > 200)) // Bounding box width > 200px also indicates close proximity
+                (leftDist > 0.0f && leftDist <= OBSTACLE_CRITICAL_STOP_CM && rightDist > 0.0f && rightDist <= OBSTACLE_CRITICAL_STOP_CM) ||
+                (target.bbox[2] > 200 && (frontDist <= 0.0f || frontDist <= 55.0f || sensorMgr.isFlameDetected())))
             {
                 motorCtrl.stop();
                 transitionTo(STATE_EXTINGUISHING);
                 break;
             }
 
-            // Emergency stop if dangerously close
-            if (frontDist > 0.0f && frontDist <= MIN_APPROACH_DISTANCE_CM) {
+            // Emergency stop if dangerously close on front or 160mm side perimeter
+            if ((frontDist > 0.0f && frontDist <= MIN_APPROACH_DISTANCE_CM) ||
+                (leftDist > 0.0f && leftDist <= 18.0f) ||
+                (rightDist > 0.0f && rightDist <= 18.0f)) {
                 motorCtrl.stop();
                 transitionTo(STATE_EXTINGUISHING);
                 break;
@@ -624,23 +872,23 @@ void loop() {
         case STATE_EXTINGUISHING: {
             motorCtrl.stop();
 
-            // Secondary verification via physical IR flame sensor
+            // Secondary verification via physical IR flame sensor (controlled by NVS require_hw_flame)
             bool flameVerified = sensorMgr.isFlameDetected();
 
-#if REQUIRE_HARDWARE_FLAME_VERIFICATION
-            if (!flameVerified && !servoCtrl.isExtinguisherActive()) {
+            if (calMgr.config.require_hw_flame && !flameVerified && !servoCtrl.isExtinguisherActive()) {
                 // If flame sensor hasn't triggered yet, allow up to 600ms for fine adjustment
                 if (now - stateEnterMs > 600) {
-                    Serial.println("[EXTINGUISH] Hardware flame sensor did not verify flame. Aborting suppression.");
+                    Serial.println("[EXTINGUISH] Hardware flame sensor did not verify flame. Ignoring target & resuming patrol.");
+                    hwFlameRejected = true;
                     transitionTo(STATE_COOLDOWN);
                     break;
                 }
                 break;
             }
-#endif
 
             // Trigger fire extinguisher can via TowerPro MG996R high-torque servo
             if (!servoCtrl.isExtinguisherActive()) {
+                hwFlameRejected = false;
                 Serial.println("[EXTINGUISH] Fire verified! Squeezing fire extinguisher can trigger lever...");
                 servoCtrl.triggerExtinguisher();
             }
@@ -660,6 +908,19 @@ void loop() {
         case STATE_COOLDOWN: {
             motorCtrl.stop();
             servoCtrl.releaseExtinguisher();
+
+            if (hwFlameRejected) {
+                // Brief settle, then ignore false camera detection for 5s and turn away to patrol
+                if (now - stateEnterMs >= 350) {
+                    hwFlameRejected = false;
+                    forceTurnAfterReject = true;
+                    visionIgnoreUntilMs = now + 5000;
+                    parser.invalidateTarget();
+                    servoCtrl.home();
+                    transitionTo(STATE_SEARCHING);
+                }
+                break;
+            }
 
             // Wait for extinguisher aerosol/powder to clear
             if (now - stateEnterMs >= COOLDOWN_DURATION_MS) {

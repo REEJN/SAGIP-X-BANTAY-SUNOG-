@@ -25,11 +25,11 @@
 | **IMU I2C Data** | `GPIO 14` | D14 | I2C | **In / Out** | MPU-6050 `SDA` | 3.3V Logic | Gyroscope angular rate & accelerometer pitch/roll |
 | **IMU I2C Clock** | `GPIO 15` | D15 | I2C | **Output** | MPU-6050 `SCL` | 3.3V Logic | I2C Bus Clock (400 kHz Fast-Mode) |
 | **Front Ultrasonic TRIG** | `GPIO 4` | D4 | Digital | **Output** | HC-SR04 Front `TRIG` | 3.3V TTL | 10 µs clean trigger pulse |
-| **Front Ultrasonic ECHO** | `GPIO 36` | SENSOR_VP | Digital | **Input Only** | HC-SR04 Front `ECHO` | **3.3V via 1k/2k Divider** | Input-Only GPI pin. **DO NOT APPLY DIRECT 5V!** |
+| **Front Ultrasonic ECHO** | `GPIO 5` | D5 | Digital | **Input** | HC-SR04 Front `ECHO` | **3.3V via 1k/2k Divider** | **DO NOT APPLY DIRECT 5V!** |
 | **Left Ultrasonic TRIG** | `GPIO 32` | D32 | Digital | **Output** | HC-SR04 Left `TRIG` | 3.3V TTL | 10 µs clean trigger pulse |
-| **Left Ultrasonic ECHO** | `GPIO 39` | SENSOR_VN | Digital | **Input Only** | HC-SR04 Left `ECHO` | **3.3V via 1k/2k Divider** | Input-Only GPI pin. **DO NOT APPLY DIRECT 5V!** |
+| **Left Ultrasonic ECHO** | `GPIO 2` | D2 | Digital | **Input** | HC-SR04 Left `ECHO` | **3.3V via 1k/2k Divider** | Boot strapping/LED pin — must idle LOW at boot (**DO NOT APPLY 5V!**) |
 | **Right Ultrasonic TRIG** | `GPIO 33` | D33 | Digital | **Output** | HC-SR04 Right `TRIG` | 3.3V TTL | 10 µs clean trigger pulse |
-| **Right Ultrasonic ECHO** | `GPIO 35` | D35 | Digital | **Input Only** | HC-SR04 Right `ECHO` | **3.3V via 1k/2k Divider** | Input-Only GPI pin. **DO NOT APPLY DIRECT 5V!** |
+| **Right Ultrasonic ECHO** | `GPIO 12` | D12 | Digital | **Input** | HC-SR04 Right `ECHO` | **3.3V via 1k/2k Divider** | MTDI strapping pin — must idle LOW at boot (**DO NOT APPLY 5V!**) |
 | **Secondary Flame Sensor** | `GPIO 34` | D34 | Digital | **Input Only** | LM393 Optical Flame Module `D0` | 3.3V Logic | Active **LOW** on 760nm–1100nm infrared detection |
 | **System Ground** | `GND` | GND | Power | **Ground** | Star Ground Reference | 0V | Unified ground tied to Battery, Pi, and Buck converters |
 | **Logic Power Input** | `VIN` | 5V / VIN | Power | **Power In** | Buck Converter 2 (`+5V_AUX`) | 5.0V – 6.0V DC | Feeds onboard 3.3V LDO regulator on ESP32 DevKit |
@@ -116,9 +116,9 @@ The robot utilizes two servo motors:
 
 ### 2.4 Ultrasonic Obstacle Avoidance Array (3x HC-SR04)
 Three HC-SR04 ultrasonic rangefinders are mounted in a tri-directional array:
-- **Front Center**: Detects head-on collisions and maintains the 30 cm fire standoff distance.
-- **Left (45° angle)**: Monitors side clearance for corridor following and wall avoidance.
-- **Right (45° angle)**: Monitors right-side clearance.
+- **Front Center**: Mounted at the center of the front hex face (`0°`, `130 mm` apothem); detects head-on collisions and maintains the 30 cm fire standoff distance.
+- **Left (`-60°` angle)**: Mounted at the center of the front-left hex face (`-60°`); monitors side clearance for corridor following and wall avoidance.
+- **Right (`+60°` angle)**: Mounted at the center of the front-right hex face (`+60°`); monitors right-side clearance.
 
 ```
           ESP32                                HC-SR04 Ultrasonic Sensors
@@ -127,17 +127,17 @@ Three HC-SR04 ultrasonic rangefinders are mounted in a tri-directional array:
   │ GPIO 32 (Output)  ├─────────────────────►│ Left HC-SR04 TRIG         │
   │ GPIO 33 (Output)  ├─────────────────────►│ Right HC-SR04 TRIG        │
   │                   │                      │                            │
-  │ GPIO 36 (Input)   │◄── 3.3V Divider ─────┤ Front HC-SR04 ECHO (5V)    │
-  │ GPIO 39 (Input)   │◄── 3.3V Divider ─────┤ Left HC-SR04 ECHO (5V)     │
-  │ GPIO 35 (Input)   │◄── 3.3V Divider ─────┤ Right HC-SR04 ECHO (5V)    │
+  │ GPIO 5  (Input)   │◄── 3.3V Divider ─────┤ Front HC-SR04 ECHO (5V)    │
+  │ GPIO 2  (Input)   │◄── 3.3V Divider ─────┤ Left HC-SR04 ECHO (5V)     │
+  │ GPIO 12 (Input)   │◄── 3.3V Divider ─────┤ Right HC-SR04 ECHO (5V)    │
   └───────────────────┘                      └────────────────────────────┘
 ```
 
 #### ⚠️ Mandatory 5V → 3.3V Resistor Voltage Divider Circuit
-Standard HC-SR04 sensors output a **5V logic pulse** on their `ECHO` pin. ESP32 GPIOs 34–39 are strictly rated for **3.3V maximum**! You must wire a resistor divider for each ECHO pin:
+Standard HC-SR04 sensors output a **5V logic pulse** on their `ECHO` pin. ESP32 GPIOs are strictly rated for **3.3V maximum**! You must wire a resistor divider for each ECHO pin:
 
 ```
-  HC-SR04 ECHO (5V) ────[ 1.0 kΩ ]────┬────► ESP32 ECHO PIN (GPIO 36, 39, or 35)
+  HC-SR04 ECHO (5V) ────[ 1.0 kΩ ]────┬────► ESP32 ECHO PIN (GPIO 5, 2, or 12)
                                       │
                                   [ 2.0 kΩ ]
                                       │

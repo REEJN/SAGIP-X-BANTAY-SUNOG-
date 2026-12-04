@@ -235,7 +235,7 @@
 
       <div class="header-metric-block">
         <span class="header-metric-label">TARGET IP / PORT</span>
-        <span id="cockpit-port-val" class="header-metric-val" style="font-size: 11px;">192.168.1.12:8888</span>
+        <span id="cockpit-port-val" class="header-metric-val" style="font-size: 11px;">10.42.0.1:8888</span>
       </div>
 
       <div class="header-metric-block">
@@ -277,8 +277,12 @@
             <div class="pro-card-title">👁️ LIVE OPTICAL VISION & TARGET LOCK</div>
             <div class="pro-card-subtitle">Real-time USB Camera Stream & Local Neural Flame Tracking</div>
           </div>
-          <div style="display: flex; gap: 8px; align-items: center;">
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
             <span id="dash-cam-fps" class="status-pill-outline pill-green-outline" style="font-size: 11px;">10.0 FPS</span>
+            <select id="select-detector-backend" class="btn-hud" style="padding: 4px 8px; font-size: 11px; background: rgba(11,17,27,0.9); color: #eaf2fb; border: 1px solid rgba(56,189,248,0.4); border-radius: 6px;" title="Select Detection System Backend">
+              <option value="hsv_fallback">Old (HSV Color)</option>
+              <option value="tflite">INT8 TFLite SSD MobileNet V2</option>
+            </select>
             <span id="dash-cam-model" class="status-pill-outline pill-green-outline" style="font-size: 11px;">HSV_Fallback</span>
             <button id="btn-camera-stream-toggle" class="btn-hud" style="padding: 4px 10px;">
               <span id="btn-cam-stream-toggle-txt">📹 Stream: ON</span>
@@ -288,12 +292,12 @@
 
         <!-- Video Frame Viewport -->
         <div class="pro-camera-viewport">
-          <img id="dashboard-cam-mjpeg" class="pro-camera-img" src="/video_feed" alt="Live Camera Stream" crossorigin="anonymous" />
+          <img id="dashboard-cam-mjpeg" class="pro-camera-img" src="/video_feed" alt="Live Camera Stream" />
           <canvas id="dashboard-cam-canvas" class="pro-camera-canvas" width="640" height="360"></canvas>
           
           <div id="dash-cam-offline-banner" style="display: none; position: absolute; inset: 0; background: rgba(6,10,18,0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;">
             <span style="font-size: 18px; color: var(--accent-red); font-weight: 700;">⚠️ CAMERA FEED OFFLINE</span>
-            <span style="font-size: 12px; color: #94a8bf;">Verify Pi bridge service is active at http://192.168.1.12:5000/</span>
+            <span style="font-size: 12px; color: #94a8bf;">Verify Pi bridge service is active at http://10.42.0.1:5000/</span>
           </div>
 
           <div id="dash-cam-paused-banner" style="display: none; position: absolute; inset: 0; background: rgba(6,10,18,0.8); display: flex; align-items: center; justify-content: center;">
@@ -581,19 +585,15 @@
           </div>
         </div>
 
-        <!-- 3. Actuators, Motors & Flame Sensor Trims -->
+        <!-- 3. Actuators & Motor Balance -->
         <div style="background: rgba(148,184,224,0.05); padding: 12px; border-radius: 8px; border: 1px solid rgba(148,184,224,0.1);">
           <div style="font-weight: 700; color: #fbbf24; margin-bottom: 8px;">
             ⚙️ ACTUATORS & MOTOR BALANCE
           </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
             <div>
-              <label style="font-size: 10px; color: #94a8bf;">Tilt Home (°)</label>
-              <input id="cal-in-tilt-home" type="number" step="1" value="90" style="width: 100%; background: #060a12; color: #38bdf8; border: 1px solid rgba(148,184,224,0.2); border-radius: 4px; padding: 4px 6px; font-family: monospace;">
-            </div>
-            <div>
               <label style="font-size: 10px; color: #94a8bf;">Exting Engage (°)</label>
-              <input id="cal-in-trig-eng" type="number" step="1" value="90" style="width: 100%; background: #060a12; color: #38bdf8; border: 1px solid rgba(148,184,224,0.2); border-radius: 4px; padding: 4px 6px; font-family: monospace;">
+              <input id="cal-in-trig-eng" type="number" step="1" min="-90" max="180" value="-40" style="width: 100%; background: #060a12; color: #38bdf8; border: 1px solid rgba(148,184,224,0.2); border-radius: 4px; padding: 4px 6px; font-family: monospace;">
             </div>
             <div>
               <label style="font-size: 10px; color: #94a8bf;">Left Motor Trim</label>
@@ -604,6 +604,56 @@
               <input id="cal-in-m-right" type="number" step="0.02" value="1.00" style="width: 100%; background: #060a12; color: #eaf2fb; border: 1px solid rgba(148,184,224,0.2); border-radius: 4px; padding: 4px 6px; font-family: monospace;">
             </div>
           </div>
+        </div>
+
+        <!-- 4. Camera & Turret Aim Limits (NVS Flash) -->
+        <div style="background: rgba(148,184,224,0.05); padding: 12px; border-radius: 8px; border: 1px solid rgba(148,184,224,0.1);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+            <span style="font-weight: 700; color: #38bdf8;">🎥 CAMERA &amp; TURRET AIM (FIRMWARE)</span>
+            <span style="font-size: 10px; color: #94a8bf;">Live: <b id="cal-live-tilt" style="color: #00ff88;">--°</b></span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px;">
+            <button id="btn-cal-jog-up" class="btn-hud" type="button" style="padding: 4px 6px; font-size: 10px;">▲ Up -5°</button>
+            <button id="btn-cal-jog-center" class="btn-hud" type="button" style="padding: 4px 6px; font-size: 10px;">● Center</button>
+            <button id="btn-cal-jog-down" class="btn-hud" type="button" style="padding: 4px 6px; font-size: 10px;">▼ Down +5°</button>
+          </div>
+
+          <div style="display: grid; gap: 6px; margin-bottom: 8px;">
+            <div style="display: grid; grid-template-columns: 1fr 64px auto auto; gap: 6px; align-items: center;">
+              <label style="font-size: 10px; color: #94a8bf;">Center Aim (°)</label>
+              <input id="cal-in-tilt-home" type="number" step="1" min="20" max="165" value="100" style="width: 100%; background: #060a12; color: #38bdf8; border: 1px solid rgba(148,184,224,0.2); border-radius: 4px; padding: 3px 6px; font-family: monospace;">
+              <button class="btn-hud cal-aim-preview" data-target="cal-in-tilt-home" type="button" style="padding: 3px 7px; font-size: 10px;">Test</button>
+              <button class="btn-hud cal-aim-capture" data-target="cal-in-tilt-home" type="button" style="padding: 3px 7px; font-size: 10px;">Use Live</button>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 64px auto auto; gap: 6px; align-items: center;">
+              <label style="font-size: 10px; color: #94a8bf;">Top Max Aim (°)</label>
+              <input id="cal-in-tilt-min" type="number" step="1" min="20" max="165" value="55" style="width: 100%; background: #060a12; color: #38bdf8; border: 1px solid rgba(148,184,224,0.2); border-radius: 4px; padding: 3px 6px; font-family: monospace;">
+              <button class="btn-hud cal-aim-preview" data-target="cal-in-tilt-min" type="button" style="padding: 3px 7px; font-size: 10px;">Test</button>
+              <button class="btn-hud cal-aim-capture" data-target="cal-in-tilt-min" type="button" style="padding: 3px 7px; font-size: 10px;">Use Live</button>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 64px auto auto; gap: 6px; align-items: center;">
+              <label style="font-size: 10px; color: #94a8bf;">Below Max Aim (°)</label>
+              <input id="cal-in-tilt-max" type="number" step="1" min="20" max="165" value="135" style="width: 100%; background: #060a12; color: #38bdf8; border: 1px solid rgba(148,184,224,0.2); border-radius: 4px; padding: 3px 6px; font-family: monospace;">
+              <button class="btn-hud cal-aim-preview" data-target="cal-in-tilt-max" type="button" style="padding: 3px 7px; font-size: 10px;">Test</button>
+              <button class="btn-hud cal-aim-capture" data-target="cal-in-tilt-max" type="button" style="padding: 3px 7px; font-size: 10px;">Use Live</button>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; margin-bottom: 8px;">
+            <div>
+              <label style="font-size: 10px; color: #94a8bf;">Optical Center Y</label>
+              <input id="cal-in-opt-y" type="number" step="0.02" min="0.20" max="0.80" value="0.50" style="width: 100%; background: #060a12; color: #34d399; border: 1px solid rgba(148,184,224,0.2); border-radius: 4px; padding: 3px 6px; font-family: monospace;">
+            </div>
+            <label style="display:flex; align-items:center; gap:6px; font-size: 10px; color: #eaf2fb; padding-top: 14px; cursor:pointer;">
+              <input id="cal-in-tilt-inv" type="checkbox">
+              <span>Invert Pitch Axis</span>
+            </label>
+          </div>
+
+          <button id="btn-cal-save-aim" class="bench-btn success" type="button" style="width: 100%; padding: 6px; font-size: 10px; font-weight: bold;">
+            💾 Save Center / Top / Below Aim to Firmware
+          </button>
         </div>
 
       </div>
